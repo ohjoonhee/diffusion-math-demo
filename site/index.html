@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Omega Axis</title>
+<meta name="claude:search" content="An interactive visual essay on diffusion models that draws a sampler as a function of time and of the outcome omega of its randomness. Readers turn a 3D sheet of sample paths, switch between the ODE and SDE samplers, sort each time slice to see that both share the same laws, and hover a real DDPM's paths to see the faces they produce. Also known as a sample-space view of the probability flow ODE and the reverse SDE.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* VOICE: precise and quietly dramatic, a research plate rather than a poster.
+   IDEA: the sampler as woven cloth X(t, omega): paths are the warp, time slices the weft.
+   PICTURE: a 3D sheet of 160 outcomes on a night ground; the ODE cloth, the SDE shreds, and a sort that reweaves them.
+   COLOUR and TYPE: night #171513 band, stone #e7e4df page, white panels, brick #c8371e accent; Schibsted Grotesk throughout.
+   LAYOUT: full-bleed figure first, controls under it, then a reading column with figures that break wider. */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#191714,#ece7dd);--mute:light-dark(#5d5850,#a7a196);--panel:light-dark(#fbfaf7,#211f1c);--line:light-dark(#cfcac1,#36322d);--acc:light-dark(#c8371e,#e8664c);--night:#171513;--nightink:#ece7dd;--ode:light-dark(#c8371e,#e8664c);--sde:light-dark(#1f6f86,#5cb8cf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--acc)}
+h1,h2,h3{font-weight:700;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:14px}
+h3{font-size:19px;margin:22px 0 6px}
+p{margin:0 0 14px;max-width:68ch}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.col{max-width:760px}
+.hero{background:var(--night);color:var(--nightink);padding-bottom:28px}
+.hero .kick{color:#b9b2a5;font-size:15px;margin-bottom:10px}
+.hero .deck{color:#d6d0c4;font-size:18px;max-width:64ch;margin-top:14px}
+.hero a{color:#f08a70}
+.fig3d{position:relative;height:clamp(380px,62vh,640px);margin-top:22px;border-radius:6px;background:radial-gradient(ellipse at 50% 40%,#25221e 0%,#171513 70%);overflow:hidden}
+.fig3d>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fig3d .ov{pointer-events:none}
+.fig3d .hint{position:absolute;left:14px;top:12px;font-size:13px;color:#b9b2a5;pointer-events:none;max-width:44ch;line-height:1.4}
+.fig3d.engaged{outline:1px solid #5b554c}
+.tip{position:absolute;pointer-events:none;background:rgba(14,13,12,.92);color:#ece7dd;border:1px solid #3d3933;border-radius:5px;padding:7px 9px;font-size:13px;line-height:1.35;white-space:nowrap;display:none;z-index:2}
+.tip b{font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:14px}
+.ctl label{font-size:14px;color:inherit;display:flex;align-items:center;gap:10px}
+.ctl input[type=range]{width:min(240px,60vw);accent-color:var(--acc);height:44px}
+.seg{display:inline-flex;border:1px solid #4a453e;border-radius:6px;overflow:hidden}
+.band:not(.hero) .seg{border-color:var(--line)}
+.seg button,.btn{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border:0;background:transparent;color:inherit;cursor:pointer}
+.seg button+button{border-left:1px solid #4a453e}
+.band:not(.hero) .seg button+button{border-left-color:var(--line)}
+.seg button[aria-pressed=true]{background:#ece7dd;color:#171513}
+.band:not(.hero) .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{border:1px solid currentColor;border-radius:6px}
+.btn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.val{font-variant-numeric:tabular-nums;min-width:3.2em;display:inline-block}
+.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1px;background:#36322d;border:1px solid #36322d;border-radius:6px;overflow:hidden;margin-top:16px}
+.reads div{background:#1d1b18;padding:12px 14px;font-size:13.5px;color:#b9b2a5}
+.reads b{display:block;font-size:24px;font-weight:600;color:#ece7dd;font-variant-numeric:tabular-nums;line-height:1.2;margin-bottom:2px}
+.nav{display:flex;gap:4px 18px;flex-wrap:wrap;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:14px;background:var(--bg)}
+.nav a{color:var(--mute);text-decoration:none;flex:none;padding:8px 0}
+.nav a:hover{color:var(--ink)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+section.band{border-bottom:1px solid var(--line)}
+.lede{font-size:18px}
+.mute{color:var(--mute)}
+.cite{color:var(--mute);font-size:14px}
+blockquote{margin:16px 0;padding:2px 0 2px 16px;border-left:3px solid var(--acc);max-width:64ch}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px}
+.fig{position:relative;min-height:300px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--mute);margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin:18px 0}
+.facts div{border-top:2px solid var(--ink);padding-top:8px;font-size:14px;color:var(--mute)}
+.facts b{display:block;color:var(--ink);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.imgrid{display:grid;gap:4px;font-size:12.5px;color:var(--mute);text-align:center}
+.imgrid .hd{align-self:end;line-height:1.25;padding-bottom:4px}
+.sprite{width:100%;aspect-ratio:1;background-repeat:no-repeat;border-radius:2px;background-color:var(--line)}
+.realwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+@media(max-width:960px){.realwrap{grid-template-columns:minmax(0,1fr)}}
+.side{background:#1d1b18;border:1px solid #36322d;border-radius:6px;padding:14px;color:#d6d0c4;font-size:13.5px}
+.side .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.side canvas{width:100%;aspect-ratio:1;border-radius:3px;background:#2a2723;display:block}
+.nb{margin-top:14px;font-size:13.5px}.nbrow{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;align-items:center;margin-top:6px;color:#a7a196}.nbrow canvas{width:100%;height:auto;display:block;border-radius:3px;background:#2a2723}
+.dark{background:var(--night);color:var(--nightink)}
+.dark .mute,.dark .cite{color:#a7a196}
+.dark h2{color:#ece7dd}
+.loading{font-size:14px;color:#a7a196}
+code{font-size:.92em;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+footer{padding:40px max(5vw,16px);font-size:14.5px;color:var(--mute)}
+footer h3{color:var(--ink)}
+ol li,ul li{margin-bottom:8px;max-width:68ch}
+.katex{font-size:1.04em}.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media(max-width:600px){body{font-size:16px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.fig3d .hint{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+ <div class="wrap">
+  <div class="kick">An interactive essay on Lecture 3 of Mathematical Principles of Diffusion Models</div>
+  <h1>The axis every diffusion figure leaves out</h1>
+  <p class="deck">A sampler is a function of two arguments, \(X(t,\omega)\): the time \(t\), and the outcome \(\omega\) of all its randomness. The lecture figures fix \(\omega\) and draw a path. The lecture theorems fix \(t\) and state a law. This page draws the whole sheet: for an exact toy that you can steer, and for a real DDPM trained on faces.</p>
+  <div class="fig3d" id="hero3d">
+   <div class="hint">Each line is one outcome \(\omega\), coloured by where it starts. Drag to turn it. Click, then scroll, to zoom. Hover a line to read it.</div>
+   <div class="tip" id="tip"></div>
+  </div>
+  <div class="ctl" id="heroCtl">
+   <label>Sampler \(\eta\) <input type="range" id="eta" min="0" max="1" step="0.05" value="0"> <span class="val" id="etaV">0.00</span></label>
+   <span class="seg" role="group" aria-label="Sampler presets"><button data-eta="0" aria-pressed="true">ODE · DDIM</button><button data-eta="1" aria-pressed="false">SDE · DDPM</button></span>
+   <button class="btn" id="sortBtn" aria-pressed="false">Sort each time slice</button>
+  </div>
+  <div class="ctl">
+   <span class="seg" role="group" aria-label="Camera"><button data-view="paths" aria-pressed="false">Fix ω: paths</button><button data-view="oblique" aria-pressed="true">The sheet</button><button data-view="laws" aria-pressed="false">Fix t: laws</button></span>
+   <span class="seg" role="group" aria-label="Height"><button data-h="X" aria-pressed="true">Height: state \(x_t\)</button><button data-h="G" aria-pressed="false">guess \(\hat x_0\)</button></span>
+   <label>Time slice <input type="range" id="tcur" min="0" max="200" step="1" value="140"> <span class="val" id="tcurV"></span></label>
+  </div>
+  <div class="reads" aria-live="polite">
+   <div><b id="rOrder">–</b>neighbour pairs still in start order at this slice</div>
+   <div><b id="rGap">–</b>distance of this slice to the exact quantiles of \(p_t\), unsorted</div>
+   <div><b id="rGapS">–</b>the same distance after sorting the slice</div>
+   <div><b id="rMem">–</b>rank correlation between start and end: how much of \(\omega\)'s start survives</div>
+  </div>
+ </div>
+</header>
+
+<nav class="nav scroll" aria-label="Sections"><a href="#two-cuts">Two cuts</a><a href="#ode">The ODE sheet</a><a href="#sde">The SDE sheet</a><a href="#eta">What η does</a><a href="#real">A real DDPM</a><a href="#law">Nearly the same law</a><a href="#bar">The bar in dw̄</a><a href="#reading">Reading the lecture</a><a href="#method">Method</a></nav>
+
+<main>
+<section class="band" id="two-cuts"><div class="wrap col">
+ <h2>Two cuts of one function</h2>
+ <p class="lede">Every random object in the course lives on a probability space \((\Omega,\mathcal F,\mathbb P)\). The lectures say "almost surely" and "in law", and then never draw \(\Omega\). A sampler run is a map</p>
+ <p>$$X:[0,T]\times\Omega\to\mathbb R^d,\qquad (t,\omega)\mapsto X_t(\omega),$$</p>
+ <p>where \(\omega\) holds everything random in the run: the start \(x_T\) and every kick \(z_1,\dots,z_K\) that the sampler adds on the way. There are two ways to cut this function.</p>
+ <ul>
+  <li><b>Fix \(\omega\).</b> Then \(t\mapsto X_t(\omega)\) is a sample path. This is the picture in every lecture figure. <button class="btn" data-goview="paths">Show this cut</button></li>
+  <li><b>Fix \(t\).</b> Then \(\omega\mapsto X_t(\omega)\) is a random variable, and its law \(p_t\) is what every theorem talks about. <button class="btn" data-goview="laws">Show this cut</button></li>
+ </ul>
+ <p>The sheet at the top shows both cuts at once. Its long axis is reverse time, from noise to data. Its depth axis is \(\Omega\): 160 outcomes, ordered by the quantile \(u\) of their start in \(p_T\). Each outcome also carries its own kicks. One axis cannot show those, so think of them as sitting behind each point.</p>
+ <p>The toy is exact. The data are \(0.6\,\mathcal N(-1,0.25^2)+0.4\,\mathcal N(1,0.25^2)\), the path is variance preserving, and the denoiser \(\mathbb E[x_0\mid x_t]\) is computed in closed form, so no network error hides anything.</p>
+ <h3>The words of the theorems, said about the sheet</h3>
+ <table class="stack">
+  <thead><tr><th>What a statement says</th><th>What it says about the sheet</th></tr></thead>
+  <tbody>
+   <tr><td>\(X_t\sim p_t\) ("in law")</td><td>The slice at \(t\), once sorted, is the quantile function of \(p_t\).</td></tr>
+   <tr><td>\(X=Y\) almost surely</td><td>Two sheets agree point by point, except on a set of outcomes of probability zero.</td></tr>
+   <tr><td>Same marginals</td><td>Every slice agrees after sorting. The paths through the slices can still be different.</td></tr>
+   <tr><td>A deterministic sampler</td><td>The end of each line is a function of its start alone.</td></tr>
+  </tbody>
+ </table>
+</div></section>
+
+<section class="band" id="ode"><div class="wrap col">
+ <h2>The ODE sheet is a quantile surface</h2>
+ <p class="lede">Lecture 3 says that every path of the probability flow ODE holds "its particle at a fixed quantile of \(p_t\)" (slide 70). On the sheet this is a strong statement: the \(\eta=0\) sheet <em>is</em> the surface \((t,u)\mapsto Q_t(u)\), the quantile function of \(p_t\), at every time.</p>
+ <div class="facts">
+  <div><b>0</b>neighbour pairs that change order, at all 241 slices (2,000 outcomes, 240 steps)</div>
+  <div><b>&lt; 0.01</b>largest distance from the sheet to the exact quantile function (0.0091): only discretisation error</div>
+  <div><b>u = 0.600</b>where the cliff sits at the data end: the weight 0.6 of the left mode</div>
+ </div>
+ <p>The cliff is where the sheet decides between the two modes. In the ODE, the start alone makes that decision: every outcome with \(u&lt;0.6\) goes left. This is also why only the ODE can encode, invert and interpolate (Lecture 3, slide 83): it is one fixed map from the start to the end.</p>
+</div></section>
+
+<section class="band" id="sde"><div class="wrap col">
+ <h2>The SDE sheet is shredded, and sorts back into the same surface</h2>
+ <p class="lede">Slide 62 of Lecture 3 puts two statements side by side: \(\bar x(t)\sim p_t\) for every \(t\) is <em>proved</em>; \(\bar x(\cdot)=x(\cdot)\) is <em>not claimed</em>. The \(\eta=1\) sheet shows both halves.</p>
+ <p>Neighbours on the \(\Omega\) axis end up anywhere. From step 40 of 240 on, 969 to 1,021 of the 1,999 neighbour pairs are out of order at every slice: about half, which is what a random shuffle gives. The unsorted distance to the quantile function is 1.03 to 1.13, about the distance between two unrelated draws.</p>
+ <p>Now sort each slice: every point slides along \(\Omega\) to its rank, and keeps its value. The shredded sheet relaxes into the ODE's surface, to within 0.013 to 0.050, the noise of 2,000 samples. The colours do not come back. Sorting restores the law, not the outcomes.</p>
+ <p><button class="btn" id="demoSort">Show me: switch to η = 1, then sort</button></p>
+ <p class="mute">A sampler is "asked to deliver \(\bar x(0)\sim p_\text{data}\), not to undo a particular trajectory" (slide 62). On the sheet: the sampler must get every sorted slice right, and nothing more.</p>
+</div></section>
+
+<section class="band" id="eta"><div class="wrap">
+ <div class="col">
+  <h2>η is how fast the sheet forgets its start</h2>
+  <p class="lede">For every \(\eta\ge0\) the family \(d\bar x=\big[f-\tfrac{1+\eta^2}{2}g^2\nabla\log p_t\big]dt+\eta g\,d\bar w\) passes through every \(p_t\) (Lecture 3, slide 71): "the marginals do not pick out a process." What \(\eta\) does pick is how much of the start survives to the end.</p>
+  <p>We measure that with the same number for the toy and for the faces. Run one outcome \(\omega\) with some \(\eta\), and run it again with \(\eta=0\): the same start, the same kicks. Then</p>
+  <p>$$\text{memory}(\eta)=1-\frac{\mathbb E\,\|X^\eta_0(\omega)-X^0_0(\omega)\|^2}{\mathbb E\,\|X^\eta_0(\omega)-X^0_0(\omega')\|^2},\qquad \omega'\ \text{independent of}\ \omega.$$</p>
+  <p>A memory of 1 means the same end as the ODE path from the same start. A memory of 0 means the end is no closer to it than a stranger's.</p>
+ </div>
+ <div class="grid2">
+  <div class="panel"><h3 style="margin-top:0">Memory against η</h3><div class="legend"><span><i style="background:var(--ink)"></i>exact toy</span><span><i style="background:var(--acc)"></i>DDPM on faces</span></div><div class="fig" id="memFig"></div></div>
+  <div class="panel"><h3 style="margin-top:0">Which kicks decide?</h3><p class="mute" style="font-size:14px;margin-bottom:6px">\(\eta=1\) inside one window of steps, \(\eta=0\) everywhere else. Windows run from noise (left) to data (right).</p><div class="fig" id="winFig"></div><p class="mute" id="winCap" style="font-size:13px;margin:8px 0 0">Toy windows in log-SNR: −5 to −2.8, −2.8 to −0.6, −0.6 to 1.6, 1.6 to 3.8, 3.8 to 6.</p></div>
+ </div>
+ <div class="col" style="margin-top:22px">
+  <p>In the toy, kicks before the commitment re-decide nearly everything: a window anywhere below log-SNR \(-0.6\) leaves a memory of only 0.11 to 0.12. Kicks after the commitment, above log-SNR 1.6, change almost nothing (0.99). <span id="winText"></span></p>
+  <p class="mute">The same contraction appears in Midterm 1, Problem 4(e), at the level of distributions: \(\eta=1\) shrinks an initial error by a factor of \(10^4\) where \(\eta=0\) shrinks it by \(10^2\). Seen outcome by outcome, that contraction is the sheet forgetting its start.</p>
+ </div>
+ <h3>The same six starts, as η grows</h3>
+ <div id="memGrid" class="imgrid"></div>
+ <h3>The same six starts, with kicks in one window only</h3>
+ <div id="winGrid" class="imgrid"></div>
+</div></section>
+
+<section class="band dark" id="real"><div class="wrap">
+ <div class="col">
+  <h2>The same sheet, from a real DDPM</h2>
+  <p class="lede">The model is <code>google/ddpm-celebahq-256</code>, the DDPM of Ho et al. (2020) trained on CelebA-HQ faces. We sample it with our own \(\eta\)-family sampler on 100 of its 1,000 steps.</p>
+  <p>The slice of \(\Omega\): 40 outcomes whose starts lie on a quarter circle \(x_T(\theta)=\cos\theta\,a+\sin\theta\,b\) in noise space, so every start is exactly \(\mathcal N(0,I)\). Each outcome has its own kicks. The height is how far the model's current guess \(\hat x_0\) has moved from face A (\(\theta=0\)) towards face B (\(\theta=90^\circ\)).</p>
+ </div>
+ <div class="realwrap">
+  <div>
+   <div class="fig3d" id="real3d"><div class="hint">Hover a line to see the noisy state and the model's guess at that time. The strip under the panel shows the whole slice of 40 outcomes.</div><div class="loading" id="realLoad" style="position:absolute;left:14px;bottom:12px">Loading the real runs…</div></div>
+   <div class="ctl">
+    <span class="seg" role="group" aria-label="Real sampler η" id="realEta"></span>
+    <button class="btn" id="realSort" aria-pressed="false" style="color:#ece7dd">Sort each time slice</button>
+    <span class="seg" role="group" aria-label="Camera"><button data-rview="paths" aria-pressed="false">Fix ω</button><button data-rview="oblique" aria-pressed="true">Sheet</button><button data-rview="laws" aria-pressed="false">Fix t</button></span>
+   </div>
+   <div class="nb">
+    <div class="mute" id="nbHead">The hovered outcome (framed) and its neighbours along \(\Omega\), at the same time:</div>
+    <div class="nbrow"><span>current η</span><canvas id="cNb" width="1056" height="96"></canvas></div>
+    <div class="nbrow"><span>ODE, η = 0</span><canvas id="cNb0" width="1056" height="96"></canvas></div>
+   </div>
+  </div>
+  <div class="side" id="side">
+   <div id="sideHead">Hover a line.</div>
+   <div class="pair"><div><canvas id="cXt" width="192" height="192"></canvas><div class="mute">state \(x_t\)</div></div><div><canvas id="cX0" width="192" height="192"></canvas><div class="mute">guess \(\hat x_0\)</div></div></div>
+  </div>
+ </div>
+ <div class="col" style="margin-top:20px">
+  <p>Under the ODE the faces form as orderly a sheet as the toy: along the quarter circle the final A-to-B coordinate rises from 0.00 to 1.00 with none of the 39 neighbour pairs out of order and no step larger than 0.031. Faces are a continuum, so there is no cliff here, only a smooth morph. With \(\eta=0.1\), 10 of the 39 pairs are already out of order; with \(\eta=1\), 23 are, close to the 19.5 that a random shuffle gives, and neighbouring outcomes are unrelated people.</p>
+  <p class="mute">The model's guess settles early. Already at step 30 of 100 (\(t=699\)) the ODE sheet spans 0.03 to 0.97 of the way from A to B; the remaining steps add detail, not identity.</p>
+ </div>
+</div></section>
+
+<section class="band" id="law"><div class="wrap">
+ <div class="col">
+  <h2>Nearly the same law, different faces</h2>
+  <p class="lede">512 outcomes, each run twice: once with \(\eta=0\) and once with \(\eta=1\), from the same \(x_T\) with the same kicks. The two runs of one outcome give two different people, but not strangers: their distance is 0.549, against 0.669 for two different outcomes. The two sets of 512 faces are close in law, but not equal: along the first principal component they are 7.0 apart, where two halves of one sampler's faces are 2.5 apart. The theorem asks for the exact score, a start drawn from \(p_T\) and continuous time. A trained model on 100 steps has none of the three.</p>
+ </div>
+ <div class="grid2">
+  <div class="panel">
+   <h3 style="margin-top:0">Final faces, first two principal components</h3>
+   <div class="legend"><span><i style="background:var(--ode)"></i>ODE, η = 0</span><span><i style="background:var(--sde)"></i>SDE, η = 1</span></div>
+   <div class="fig" id="pcaFig" style="min-height:380px"></div>
+   <div class="ctl"><button class="btn" id="joinBtn" aria-pressed="false">Join the two runs of each ω</button></div>
+  </div>
+  <div>
+   <div class="panel" id="pcaHover" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;color:var(--mute);text-align:center"><div><canvas id="pOde" width="128" height="128" style="width:100%;aspect-ratio:1;background:var(--line);border-radius:3px"></canvas>ODE</div><div><canvas id="pSde" width="128" height="128" style="width:100%;aspect-ratio:1;background:var(--line);border-radius:3px"></canvas>SDE, same ω</div></div>
+   <table style="margin-top:14px" id="lawTable"><thead><tr><th>Distance between final faces (RMSE, 64×64 pixels)</th><th class="n">value</th></tr></thead><tbody></tbody></table>
+   <table style="margin-top:14px" id="pcTable"><thead><tr><th>Law check: \(W_1\) between 256 and 256 faces, along</th><th class="n">ODE vs SDE</th><th class="n">ODE vs ODE</th></tr></thead><tbody></tbody></table>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="bar"><div class="wrap">
+ <div class="col">
+  <h2>The bar in \(d\bar w\)</h2>
+  <p class="lede">Slide 61 of Lecture 3 warns that the reverse SDE abuses one symbol. In Anderson's theorem, "\(\bar w\) is determined by that same path": the forward path, read backwards. In sampling there is no forward path, so the increments must be drawn: "same equation, new noise." With a real model we can do both.</p>
+  <p>Take a face \(X_0\) made by the model. Noise it forward on the sampler's grid with recorded noise, up to \(x_T\). At each step, read off the kick that the reverse SDE would need to walk back along that exact path: \(z_k=(x_{k+1}-\mu_k)/\sigma_k\), with \(\mu_k\) and \(\sigma_k\) the mean and spread of the \(\eta=1\) step.</p>
+ </div>
+ <div id="barGrid" class="imgrid" style="margin-top:8px"></div>
+ <div class="grid2" style="margin-top:22px">
+  <div class="col" id="barText"></div>
+  <div class="panel"><h3 style="margin-top:0">Variance of the recovered kicks, by time</h3><p class="mute" style="font-size:14px;margin-bottom:6px">Fresh noise has variance 1 at every step.</p><div class="fig" id="kickFig" style="min-height:240px"></div></div>
+ </div>
+</div></section>
+
+<section class="band" id="reading"><div class="wrap col">
+ <h2>Reading the lecture with Ω in view</h2>
+ <ol>
+  <li><b>"In law" is a statement about sorted slices; "almost surely" is a statement about the sheet itself.</b> Every sampler in the \(\eta\)-family gets the sorted slices right. Only the ODE also fixes the sheet.</li>
+  <li><b>The ODE sheet is the quantile surface.</b> That one fact is why the ODE can encode and invert (slide 83), and why its outcome is decided by the start alone.</li>
+  <li><b>η is a dial between one map and a shuffle.</b> It never changes a sorted slice. It changes how much of \(\omega\)'s start survives: in the toy and in the faces alike.</li>
+  <li><b>Which kicks matter is a question about Ω, not about \(p_t\).</b> Kicks before the commitment re-decide the sample; kicks after it only add detail. No marginal can tell you this, because every marginal is the same.</li>
+  <li><b>Noising and the ODE share marginals, not paths</b> (Lecture 9, p. 12). Noise a face forward and run the ODE back, and you meet a stranger. Only the reverse SDE driven by that path's own kicks walks home.</li>
+ </ol>
+</div></section>
+</main>
+
+<footer id="method"><div class="wrap col">
+ <h3>Method</h3>
+ <p><b>Toy.</b> Data \(0.6\,\mathcal N(-1,0.25^2)+0.4\,\mathcal N(1,0.25^2)\); variance-preserving path \(x_t=\alpha x_0+\sigma\varepsilon\) on a uniform log-SNR grid from \(-5\) to \(6\) (200 steps on the page, 240 for the quoted numbers); exact denoiser; the DDIM \(\eta\)-family step \(x_s=\alpha_s\hat x_0+\sqrt{\sigma_s^2-c^2}\,\hat\varepsilon+c\,z\) with \(c=\eta\,\sigma_s\sqrt{1-e^{2(\lambda_t-\lambda_s)}}\). Starts are the exact quantiles of \(p_T\). Everything on the sheet is computed in your browser.</p>
+ <p><b>Real model.</b> <code>google/ddpm-celebahq-256</code> (113.7M parameters, linear \(\beta\) from \(10^{-4}\) to 0.02, 1,000 steps, \(\varepsilon\)-prediction), sampled with the same \(\eta\)-family on 100 trailing steps (\(t=999,989,\dots,9\)), no clipping inside the update. Each outcome owns seeded generators for its start and for its kicks, so runs that share \(\omega\) share them exactly. <span id="runInfo"></span></p>
+ <p><b>Source.</b> The page, the toy and the scripts that made every real-model number are in the project repository.</p>
+ <h3>References</h3>
+ <ul>
+  <li>Lecture 3, Score SDE Framework: slides 61 (Why the bar), 62 (Matching marginals, not trajectories), 70, 71 (the \(\eta\)-family), 83. Lecture 9, p. 12. Midterm 1, Problem 4.</li>
+  <li>B. D. O. Anderson (1982). Reverse-time diffusion equation models. <i>Stochastic Processes and their Applications</i> 12(3).</li>
+  <li>J. Ho, A. Jain, P. Abbeel (2020). Denoising diffusion probabilistic models. NeurIPS.</li>
+  <li>J. Song, C. Meng, S. Ermon (2021). Denoising diffusion implicit models. ICLR.</li>
+  <li>Y. Song, J. Sohl-Dickstein, D. P. Kingma, A. Kumar, S. Ermon, B. Poole (2021). Score-based generative modeling through stochastic differential equations. ICLR.</li>
+ </ul>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="core.js"></script>
+<script src="omega.js"></script>
+<script src="view3d.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

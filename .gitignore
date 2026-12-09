@@ -1,0 +1,11 @@
+# course material, not ours to publish
+project-announcement.pdf
+# earlier explainer artifact, not part of the final page
+explainer/
+# local test copies
+site/assets/real.sheet-only.json
+outputs/
+.DS_Store
+__pycache__/
+# the original proposal stays out of the public repo
+proposal/
