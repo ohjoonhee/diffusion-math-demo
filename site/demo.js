@@ -1,5 +1,6 @@
-// The demo page: the vote (scene 1), copy against create (2), other readers (3), the sheet (4).
-// Data: assets/copier.json, wall.json and readers.json, written by realmodel/*.py from the real runs.
+// The demo page: the weighted average on a map of photos (scene 1), smaller training sets (2),
+// copy against create (3), the average made local (4).
+// Data: assets/copier.json, wall.json and local.json, written by realmodel/*.py from the real runs.
 (() => {
   const $ = (s) => document.querySelector(s), $$ = (s) => Array.from(document.querySelectorAll(s));
   const pad2 = (i) => String(i).padStart(2, '0');
@@ -18,6 +19,13 @@
   const press = (btns, on) => btns.forEach((b) => b.setAttribute('aria-pressed', String(b === on)));
   if (window.renderMathInElement) renderMathInElement(document.body, { delimiters: [{ left: '\\(', right: '\\)', display: false }] });
 
+  const picx = (el, src, cols, rows, row, k0, k1, f) => {
+    const [A, B] = el.children;
+    if (el._k !== k0 || el._s !== src + row) { bg(A, src, cols, rows, k0, row); bg(B, src, cols, rows, k1, row); el._k = k0; el._s = src + row; }
+    B.style.opacity = f.toFixed(3);
+  };
+  const med = (a) => { const v = a.slice().sort((x, y) => x - y); return (v[Math.floor((v.length - 1) / 2)] + v[Math.ceil((v.length - 1) / 2)]) / 2; };
+  const count = (ne) => ne < 1.06 ? '1' : ne >= 100 ? int(ne) : ne >= 10 ? ne.toFixed(0) : ne.toFixed(1);
   // which scenes are on screen
   const seen = {};
   const io = new IntersectionObserver((es) => es.forEach((e) => { seen[e.target.id] = e.isIntersecting; if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: 0.12 });
@@ -29,7 +37,7 @@
   function vote(C, WALL) {
     const n = C.stops.length, NS = C.n_show, gsrc = (i) => `assets/copier_guess_${pad2(i)}.jpg`, xsrc = (i) => `assets/copier_xt_${pad2(i)}.jpg`;
     const cache = {};                                              // outcome -> { img, cells }
-    let om = 0, pos = 0, playing = !still, dirty = true, hold = 0, last = 0;
+    let om = 0, pos = 0, playing = !still, dirty = true, hold = 0, last = 0, view = 'map';
     const cv = $('#wall'), ctx = cv.getContext('2d'), time = $('#time');
     time.max = n - 1;
     const pic = (el, src, cols, rows, row, k0, k1, f) => {
@@ -37,20 +45,58 @@
       if (el._k !== k0 || el._s !== src) { bg(A, src, cols, rows, k0, row); bg(B, src, cols, rows, k1, row); el._k = k0; el._s = src; }
       B.style.opacity = f.toFixed(3);
     };
+    // the map: every photo at its place in the plane through the mean photo, the photo the average ends on, and the network's face
+    function drawMap(c, O, k0, k1, f, W, dpr) {
+      const M = O.map, narrow = W < 700, H = Math.round(narrow ? W * 0.66 : Math.max(380, Math.min(window.innerHeight * 0.62, W * 0.5)));
+      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = `${H}px`; }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#060505'; ctx.fillRect(0, 0, W, H);
+      const ms = narrow ? 60 : Math.max(96, Math.min(150, H * 0.26)), s = narrow ? 17 : Math.max(22, Math.min(34, W / 46));
+      const ax0 = (narrow ? 0 : W * 0.35) + ms * 0.6, ax1 = W - ms * 0.6 - 8, ay0 = ms * 0.6 + 8, ay1 = H - ms * 0.6 - (narrow ? 22 : 78);
+      if (!c.box) { const xs = M.xy.map((q) => q[0]).concat(M.photo[0], M.netfinal[0]), ys = M.xy.map((q) => q[1]).concat(M.photo[1], M.netfinal[1]); c.box = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; }
+      const B = c.box, sc = Math.min((ax1 - ax0) / (B[1] - B[0]), (ay1 - ay0) / (B[3] - B[2])), mx = (ax0 + ax1) / 2, my = (ay0 + ay1) / 2, bx = (B[0] + B[1]) / 2, by = (B[2] + B[3]) / 2;
+      const PX = (q) => [Math.min(ax1, Math.max(ax0, mx + (q[0] - bx) * sc)), Math.min(ay1, Math.max(ay0, my - (q[1] - by) * sc))];
+      const cols = WALL.cols, T = WALL.tile, A = c.cells[k0], Bc = c.cells[k1];
+      if (!c.br) { c.br = new Float32Array(A.length); c.ord = Array.from(A, (_, i) => i); }
+      for (let i = 0; i < A.length; i++) c.br[i] = lerp(A[i], Bc[i], f) / 255;
+      c.ord.sort((u, v) => c.br[u] - c.br[v]);
+      for (const i of c.ord) {
+        const [x, y] = PX(M.xy[i]);
+        ctx.globalAlpha = 0.05 + 0.95 * Math.pow(c.br[i], 1.15);
+        ctx.drawImage(c.img, (i % cols) * T, Math.floor(i / cols) * T, T, T, x - s / 2, y - s / 2, s, s);
+      }
+      const trail = (path, col) => {
+        ctx.beginPath();
+        for (let k = 0; k <= k0; k++) { const [x, y] = PX(path[k]); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+        const e = PX([lerp(path[k0][0], path[k1][0], f), lerp(path[k0][1], path[k1][1], f)]);
+        ctx.lineTo(e[0], e[1]); ctx.globalAlpha = 0.95; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(); ctx.globalAlpha = 1;
+        return e;
+      };
+      const g = c.gimg.naturalWidth / n, font = `600 12.5px ${getComputedStyle(document.body).fontFamily}`;
+      const face = ([x, y], row, col, label) => {
+        ctx.globalAlpha = 1; ctx.drawImage(c.gimg, k0 * g, row * g, g, g, x - ms / 2, y - ms / 2, ms, ms);
+        ctx.globalAlpha = f; ctx.drawImage(c.gimg, k1 * g, row * g, g, g, x - ms / 2, y - ms / 2, ms, ms);
+        ctx.globalAlpha = 1; ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.strokeRect(x - ms / 2, y - ms / 2, ms, ms);
+        ctx.font = font; ctx.textAlign = 'center'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.fillStyle = col;
+        ctx.fillText(label, Math.min(W - 70, Math.max(70, x)), y + ms / 2 + 16); ctx.shadowBlur = 0;
+      };
+      const pn = trail(M.net, '#62c7e3'), pe = trail(M.exact, '#ff6b47');
+      face(pn, 0, '#62c7e3', 'the trained network'); face(pe, 1, '#ff6b47', 'the weighted average');
+    }
     function draw() {
       const c = cache[om]; if (!c) return;
       const k0 = Math.min(n - 2, Math.floor(pos)), k1 = k0 + 1, f = pos - k0, O = WALL.outcomes[om];
       pic($('#gE'), gsrc(om), n, 2, 1, k0, k1, f); pic($('#gN'), gsrc(om), n, 2, 0, k0, k1, f); pic($('#gX'), xsrc(om), n, 1, 0, k0, k1, f);
       const ne = Math.exp(lerp(Math.log(O.neff[k0]), Math.log(O.neff[k1]), f)), tw = lerp(O.top_w[k0], O.top_w[k1], f);
       const t = Math.round(lerp(WALL.ts[k0], WALL.ts[k1], f)), one = ne < 1.06;
-      $('#nBig').textContent = one ? '1' : ne >= 100 ? int(ne) : ne >= 10 ? ne.toFixed(0) : ne.toFixed(1);
-      $('#nUnit').textContent = one ? 'training photo left in the vote' : 'training photos still in the vote';
+      $('#nBig').textContent = count(ne);
+      $('#nUnit').textContent = one ? 'training photo carries the average' : 'training photos carry the average';
       $('#nNote').textContent = ne < 2 && t >= 450 ? 'and the image is still noise to the eye' : `of ${int(WALL.n_candidates)}`;
       $('#tLab').textContent = `t = ${t} of 1,000`;
       time.style.setProperty('--p', `${(100 * pos / (n - 1)).toFixed(2)}%`);
       // the wall
       const W = cv.clientWidth; if (!W) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1), cols = WALL.cols, rows = WALL.rows, T = WALL.tile;
+      if (view === 'map' && O.map) { drawMap(c, O, k0, k1, f, W, dpr); return; }
       const narrow = W < 700, nc = narrow ? cols / 2 : cols, c0 = narrow ? cols / 4 : 0, s = W / nc;
       const nr = narrow ? rows : Math.max(9, Math.min(rows, Math.floor(window.innerHeight * 0.62 / s))), r0 = Math.floor((rows - nr) / 2), H = Math.round(s * nr);
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = `${H}px`; }
@@ -82,6 +128,7 @@
     }
     $('#omegas').insertAdjacentHTML('beforeend', WALL.outcomes.map((_, i) => `<button aria-pressed="false" aria-label="start ${i + 1}" title="start ${i + 1}" style="background-image:url('assets/copier_finals.jpg');background-size:${NS * 100}% 500%;background-position:${(i / (NS - 1)) * 100}% 0%"></button>`).join(''));
     $$('#omegas button').forEach((b, i) => b.addEventListener('click', () => { setOmega(i); setPlay(true); }));
+    $$('[data-wv]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.wv; press($$('[data-wv]'), b); dirty = true; }));
     const setPlay = (v) => { playing = v; $('#play').textContent = v ? '❚❚' : '▶'; $('#play').setAttribute('aria-label', v ? 'Pause' : 'Play'); };
     $('#play').addEventListener('click', () => { if (!playing && pos >= n - 1.001) pos = 0; setPlay(!playing); hold = 0; });
     time.addEventListener('input', () => { pos = +time.value; setPlay(false); dirty = true; });
@@ -121,94 +168,88 @@
     window.addEventListener('pointerup', () => { if (paused && alt && !still) set(false); });
   }
 
-  // ------------------------------------------------------------------ 3: other readers
-  function readers(R) {
-    const NS = R.n_show, P = Array.from({ length: Math.min(12, NS) }, (_, i) => i), row = (k) => R.rows.find((r) => r.key === k);
-    const info = {
-      ve: ['Another network', 'A different architecture and a different SDE. Same photos.'],
-      ve_ffhq: ['Other photos', 'That network again, trained on a different set of faces.'],
-      ghost: ['No network', 'A linear filter: the mean and covariance of the photos.'],
-      church: ['No faces', 'A model trained on churches. It has never seen a face.'],
-      copy: ['The loss itself', 'The exact minimizer of the DDPM\'s own loss: a training photo.'],
-    };
-    const keys = Object.keys(info).filter((k) => row(k)), u = row('unet');
-    const agree = (k) => R.pairs.find((p) => p.ka === 'unet' && p.kb === k);
-    $('#readRef').innerHTML = P.map((i) => tileHTML([[`assets/${u.sprite}`, NS, u.rows, i, u.row]])).join('');
-    $('#readRow').innerHTML = P.map((i) => tileHTML(keys.map((k) => [`assets/${row(k).sprite}`, NS, row(k).rows, i, row(k).row, `r r-${k}`]))).join('');
-    $('#dial').innerHTML = keys.map((k) => { const a = agree(k); return `<button data-k="${k}" aria-pressed="false" class="${k === 'copy' ? 'is-loss' : ''}" style="--v:${Math.max(0, a.cos_same).toFixed(3)}"><b class="v">${f2(a.cos_same)}</b><span class="nm">${info[k][0]}</span><span class="ds">${info[k][1]}</span><em></em></button>`; }).join('');
-    let cur = -1, touched = still;
-    const pick = (j) => {
-      cur = j; const k = keys[j];
-      press($$('#dial button'), $$('#dial button')[j]);
-      $$('#readRow i.r').forEach((el) => el.classList.toggle('on', el.classList.contains(`r-${k}`)));
-      const a = agree(k), nm = $('#readName');
-      nm.textContent = `${info[k][0]}: the same start is its closest match in ${a.top1} of ${a.n}`; nm.className = k === 'copy' ? 'loss' : '';
-    };
-    $$('#dial button').forEach((b, j) => b.addEventListener('click', () => { touched = true; pick(j); }));
-    pick(0);
-    setInterval(() => { if (!touched && seen.s3) pick((cur + 1) % keys.length); }, 2600);
+  // ------------------------------------------------------------------ smaller training sets
+  function sizes(C, WALL) {
+    const n = C.stops.length, OS = WALL.outcomes, S = WALL.sizes, NT = WALL.n_candidates, ts = WALL.ts, N3 = [S[0], S[1], NT];
+    const curves = (O) => [O.sub.neff[0], O.sub.neff[1], O.neff];
+    const src = (i, j) => j < 2 ? [`assets/${OS[i].sub_sprite}`, j] : [`assets/copier_guess_${pad2(i)}.jpg`, 1];
+    const end = (a) => { const k = a.findIndex((v) => v < 2); return k < 0 ? ts[ts.length - 1] : ts[k]; };
+    const ends = OS.map((O) => curves(O).map(end)), em = [0, 1, 2].map((j) => med(ends.map((e) => e[j])));
+    const sooner = ends.filter((e) => e[2] > e[0]).length;
+    $('#sizes').innerHTML = N3.map((N, j) => `<figure class="sz"><div class="pic" id="sz${j}"><i></i><i></i></div><figcaption><b class="nn" id="szn${j}">–</b><span><b>of ${int(N)} photos</b> carry the average</span></figcaption></figure>`).join('');
+    $('#nSay').innerHTML = `Median of ${OS.length} starts: fewer than two photos carry the average from <b>t = ${Math.round(em[0])}</b> with ${int(N3[0])} photos, <b>t = ${Math.round(em[1])}</b> with ${int(N3[1])}, and <b>t = ${Math.round(em[2])}</b> with ${int(N3[2])}.`;
+    $('#capN').textContent = `A hundred times more photos moved the ending by ${Math.abs(Math.round(em[0] - em[2]))} of the 1,000 time steps at the median. In ${sooner} of ${OS.length} starts the largest set ended sooner than the smallest: more photos also means a closer photo, and a closer photo wins faster. The smaller sets are random parts of the ${int(NT)} (photos with their mirror images), read against the same noisy images. Early in the run the count does scale with the size of the set; the ending does not.`;
+    const w = 560, h = 300, L = 60, Rm = 12, Tp = 14, Bm = 30, tA = 999, tB = 599, yM = 5;
+    const X = (t) => L + (tA - t) / (tA - tB) * (w - L - Rm), Y = (v) => Tp + (1 - Math.log10(Math.max(1, v)) / yM) * (h - Tp - Bm), col = ['#8f6a5e', '#d27a5f', '#ff6b47'];
+    function chart(O) {
+      let g = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Photos that carry the average against time, for three sizes of training set">`;
+      for (let e = 0; e <= yM; e++) g += `<line x1="${L}" x2="${w - Rm}" y1="${Y(10 ** e)}" y2="${Y(10 ** e)}" stroke="#36322d" stroke-width="${e ? 0.6 : 1}"/><text x="${L - 6}" y="${Y(10 ** e) + 4}" text-anchor="end">${int(10 ** e)}</text>`;
+      for (let t = 900; t >= 600; t -= 100) g += `<text x="${X(t)}" y="${h - 10}" text-anchor="middle">t = ${t}</text>`;
+      curves(O).forEach((a, j) => {
+        g += `<polyline fill="none" stroke="${col[j]}" stroke-width="${j === 2 ? 3 : 2}" points="${a.map((v, k) => ts[k] >= tB ? `${X(ts[k]).toFixed(1)},${Y(v).toFixed(1)}` : '').join(' ')}"/><text x="${X(ts[1]) + 4}" y="${Y(a[1]) - 6}" style="fill:${col[j]};font-weight:600">${int(N3[j])} photos</text>`;
+      });
+      return g + `<line id="nCur" x1="0" x2="0" y1="${Tp}" y2="${h - Bm}" stroke="#f1ece2" stroke-width="1.5"/></svg>`;
+    }
+    let o = -1, pos = 0, playing = !still, hold = 0, last = 0, dirty = true, busy = false;
+    const time = $('#timeN'); time.max = n - 1;
+    function show(i) {
+      busy = true;
+      Promise.all([load(src(i, 0)[0]), load(src(i, 2)[0])]).then(() => { o = i; pos = 0; hold = 0; time.value = 0; $('#nChart').innerHTML = chart(OS[i]); busy = false; dirty = true; }).catch(() => { busy = false; });
+    }
+    function draw() {
+      if (o < 0) return;
+      const k0 = Math.min(n - 2, Math.floor(pos)), k1 = k0 + 1, f = pos - k0, cs = curves(OS[o]);
+      for (let j = 0; j < 3; j++) {
+        const [u, row] = src(o, j); picx($(`#sz${j}`), u, n, 2, row, k0, k1, f);
+        $(`#szn${j}`).textContent = count(Math.exp(lerp(Math.log(cs[j][k0]), Math.log(cs[j][k1]), f)));
+      }
+      const t = lerp(ts[k0], ts[k1], f), cur = $('#nCur');
+      if (cur) { const x = Math.min(w - Rm, X(t)); cur.setAttribute('x1', x); cur.setAttribute('x2', x); }
+      $('#tN').textContent = `t = ${Math.round(t)}`;
+      time.style.setProperty('--p', `${(100 * pos / (n - 1)).toFixed(2)}%`);
+    }
+    const setPlay = (v) => { playing = v; $('#playN').textContent = v ? '❚❚' : '▶'; $('#playN').setAttribute('aria-label', v ? 'Pause' : 'Play'); };
+    $('#playN').addEventListener('click', () => { if (!playing && pos >= n - 1.001) pos = 0; setPlay(!playing); hold = 0; });
+    time.addEventListener('input', () => { pos = +time.value; setPlay(false); dirty = true; });
+    function frame(now) {
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+      if (playing && seen.sN && o >= 0 && !busy) {
+        if (pos >= n - 1) { hold += dt; if (hold > 2.4) show((o + 1) % OS.length); }
+        else pos = Math.min(n - 1, pos + dt * 2.2);
+        time.value = pos; dirty = true;
+      }
+      if (dirty) { dirty = false; draw(); }
+      requestAnimationFrame(frame);
+    }
+    setPlay(playing); show(0); requestAnimationFrame(frame);
+    if (still) { pos = 16; time.value = 16; }
   }
 
-  // ------------------------------------------------------------------ 4: the sheet, an exact toy in the browser
-  function sheet() {
-    const N = 160, K = 200, GR = OM.grid(K), Z = OM.kicks(N, K, 7), cur = 140;
-    const TT = Float32Array.from({ length: K + 1 }, (_, k) => k / K);
-    const dens = (k) => { const { a, s } = GR[k], p = []; for (let j = 0; j <= 140; j++) { const x = -2.8 + 5.6 * j / 140; p.push([x, OM.pdf(x, a, s)]); } return p; };
-    const S = new Sheet3D($('#hero3d'), { labels: { omega: 'Ω: outcomes, ordered by their start' } });
-    let eta = 0, run = null, sorted = false, story = 0;
-    const data = () => {
-      run = OM.run(N, K, eta, Z, GR);
-      S.setData({ n: N, K, X: run.X, t: TT, yr: [-2.8, 2.8], density: dens, yticks: [[-1, '−1'], [0, '0'], [1, '+1']] });
-      S.setCursor(cur);
-      $('#rMem').textContent = f2(OM.spearman(OM.slice(run.X, N, K)));
-      $('#rGapS').textContent = OM.gapToQuantile(OM.slice(run.X, N, cur), OM.quant(GR[cur].a, GR[cur].s, N), true).toFixed(3);
+  // ------------------------------------------------------------------ the average made local
+  function local(Lc) {
+    const n = Lc.n, P = Lc.patches, order = P.map((_, j) => j).sort((a, b) => P[b] - P[a]), idx = Array.from({ length: n }, (_, i) => i);
+    const name = (q) => q >= Lc.res ? 'The whole image' : `A window of ${q} pixels`;
+    const copies = (j) => Lc.runs[j].rmse_to_nearest_photo.filter((v) => v < 0.02).length;
+    $('#locOut').innerHTML = idx.map((i) => tileHTML(order.map((j) => ['assets/local.jpg', n, 2 * P.length, i, 2 * j, `r r-p${j}`]))).join('');
+    $('#locSrc').innerHTML = idx.map((i) => tileHTML(order.map((j) => ['assets/local_src.png', n, P.length, i, j, `r px r-p${j}`]))).join('');
+    $('#locNear').innerHTML = idx.map((i) => tileHTML(order.map((j) => ['assets/local.jpg', n, 2 * P.length, i, 2 * j + 1, `r r-p${j}`]))).join('');
+    $('#pdial').innerHTML = order.map((j) => `<button data-j="${j}" aria-pressed="false" class="${P[j] >= Lc.res ? 'is-loss' : ''}" style="--v:${(copies(j) / n).toFixed(3)}"><b class="v">${copies(j)} of ${n}</b><span class="nm">${name(P[j])}</span><span class="ds">${P[j] >= Lc.res ? 'The loss\'s exact answer. ' : ''}outputs are copies of a training photo</span><em></em></button>`).join('');
+    let cur = -1, touched = still;
+    const pick = (q) => {
+      cur = q; const j = order[q], R = Lc.runs[j];
+      press($$('#pdial button'), $$('#pdial button')[q]);
+      $$('#sL i.r').forEach((el) => el.classList.toggle('on', el.classList.contains(`r-p${j}`)));
+      $('#locName').textContent = `${name(P[j])}: each face draws on ${int(med(R.n_source_photos))} photos at the median, and its nearest training photo is ${f2(med(R.rmse_to_nearest_photo))} away. Two training photos are ${f2(Lc.photo_rmse_to_nearest_other_photo_median)} apart.`;
     };
-    const setEta = (v) => { eta = v; $('#eta').value = v; $('#etaV').textContent = v.toFixed(2); $('#eta').style.setProperty('--p', `${100 * v}%`); press($$('[data-eta]'), $$('[data-eta]').find((b) => +b.dataset.eta === v)); data(); };
-    const setSort = (v) => { sorted = v; $('#sortBtn').setAttribute('aria-pressed', String(v)); S.setSort(v ? 1 : 0); };
-    const setPts = (m) => {
-      if (m > 0) { const x = OM.trainingSet(m, 11); OM.setData(x, x.map(() => 1), 0.02); } else OM.resetData();
-      press($$('[data-pts]'), $$('[data-pts]').find((b) => +b.dataset.pts === m)); data();
-    };
-    const say = (t) => { $('#story').textContent = t; $('#story').hidden = !t; };
-    const stop = () => { story += 1; say(''); $('#storyBtn').textContent = '▶ Play the story'; };
-    $('#eta').addEventListener('input', (e) => { stop(); setEta(+e.target.value); });
-    $$('[data-eta]').forEach((b) => b.addEventListener('click', () => { stop(); setEta(+b.dataset.eta); }));
-    $('#sortBtn').addEventListener('click', () => { stop(); setSort(!sorted); });
-    $$('[data-view]').forEach((b) => b.addEventListener('click', () => { S.view(b.dataset.view); press($$('[data-view]'), b); }));
-    $$('[data-pts]').forEach((b) => b.addEventListener('click', () => { stop(); setPts(+b.dataset.pts); }));
-    const tip = $('#tip');
-    S.onhover = (i, k, mx, my) => {
-      if (i < 0) { tip.style.display = 'none'; return; }
-      tip.innerHTML = `<b>outcome ${i + 1} of ${N}</b> · x<sub>t</sub> = ${f2(run.X[k * N + i])}`;
-      tip.style.display = 'block';
-      tip.style.left = `${Math.min($('#hero3d').clientWidth - tip.offsetWidth - 8, mx + 16)}px`; tip.style.top = `${my + 16}px`;
-    };
-    // the story: the same controls, moved for the reader
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    async function tell() {
-      const id = ++story, live = () => id === story;
-      $('#storyBtn').textContent = '■ Stop';
-      const ramp = async (a, b, ms) => { const t0 = performance.now(); while (live()) { const u = Math.min(1, (performance.now() - t0) / ms); setEta(Math.round(lerp(a, b, u) * 20) / 20); if (u >= 1) break; await wait(110); } };
-      const steps = [
-        [() => { setPts(0); setSort(false); setEta(0); say('No noise (the ODE): every outcome keeps its place. The sheet is smooth.'); }, 2600],
-        [() => { say('Turn up the noise: the same outcomes, shredded.'); return ramp(0, 1, 2400); }, 1800],
-        [() => { setSort(true); say('Sort each time slice: the shreds lie on the smooth sheet again. Same law, different outcomes.'); }, 3400],
-        [() => { setSort(false); setEta(0); setPts(8); say('Now train on 8 points instead of the true density. The exact sheet is a staircase: every outcome lands on a training point.'); }, 4200],
-        [() => { say('Full noise does not help. It still lands on the 8 points.'); return ramp(0, 1, 2000); }, 3000],
-        [() => { setPts(0); setEta(0); }, 0],
-      ];
-      for (const [go, ms] of steps) { if (!live()) return; await go(); if (!live()) return; await wait(ms); }
-      if (live()) stop();
-    }
-    $('#storyBtn').addEventListener('click', () => { if ($('#storyBtn').textContent.startsWith('■')) stop(); else tell(); });
-    data();
-    if (!still) { const once = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { once.disconnect(); tell(); } }, { threshold: 0.55 }); once.observe($('#hero3d')); }
+    $$('#pdial button').forEach((b, q) => b.addEventListener('click', () => { touched = true; pick(q); }));
+    pick(0);
+    setInterval(() => { if (!touched && seen.sL) pick((cur + 1) % order.length); }, 3200);
   }
 
   const fail = (el, e) => { console.error(e); $(el).insertAdjacentHTML('beforeend', ' <b style="color:#ffb4a3">The real-model data could not be loaded here.</b>'); };
   const pC = json('assets/copier.json');
   Promise.all([pC, json('assets/wall.json')]).then(([C, W]) => vote(C, W)).catch((e) => fail('#s1 .lead', e));
   pC.then(blink).catch((e) => fail('#s2 .lead', e));
-  json('assets/readers.json').then(readers).catch((e) => fail('#s3 .lead', e));
-  try { sheet(); } catch (e) { console.error(e); }
+  Promise.all([pC, json('assets/wall.json')]).then(([C, W]) => sizes(C, W)).catch((e) => fail('#sN .lead', e));
+  json('assets/local.json').then(local).catch((e) => fail('#sL .lead', e));
 })();

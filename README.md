@@ -1,16 +1,17 @@
-# The Omega Axis: who decides the face?
+# The Omega Axis: 60,000 photos are not p_data
 
 Final project for *Mathematical Principles of Diffusion Models* (430.659-006, Fall 2026), an interactive visualization website.
 
 **Live page:** https://ohjoonhee.github.io/omega-axis/ (the demo) · https://ohjoonhee.github.io/omega-axis/notes.html (the long form: method, every number, limits, references)
 
-The site has two pages. `index.html` is a demo of four full-screen scenes with few words, where the pictures move by themselves and every control is live. `notes.html` is the written explanation with all measurements. Both use the same data.
+The site has two pages. `index.html` is a demo of four full-screen scenes with few words, where the pictures move by themselves and every control is live. `notes.html` is the earlier long-form page with more measurements (other models reading the same noise, the 3D sheet of sample paths, the start test). Both use the same data.
 
-A sampler turns one outcome $\omega$ of its randomness into one image. The lectures prove which law that image has when the denoiser is exact. The site asks what decides the image for a real DDPM, in three parts:
+**The message.** The lectures take every expectation under the data distribution $p_\text{data}$, which nobody can write down. Training takes it under a finite set of photos. With that one substitution the best guess of the clean image, $\mathbb E[x_0\mid x_t]$, becomes a weighted average of the training photos, and a sampler that uses it can only return training photos. The demo follows this in four steps:
 
-1. **The exact minimizer.** The loss that is computed in training has a closed-form minimizer: a softmax average of the training photos. We evaluate it on all 30,000 CelebA-HQ photos and put it next to the trained network on the same noisy image. The minimizer is a photocopier; the network is not.
-2. **Other readers.** The same starts $\varepsilon$ are given to a different network with a different SDE, to the same network trained on other faces, to a linear filter, and to a model that never saw a face.
-3. **The sheet.** A sampler is a function $X(t,\omega)$. Lecture figures fix $\omega$ and draw a path; lecture theorems fix $t$ and state a law. The page draws the whole sheet over the $(t,\Omega)$ plane in 3D, for an exact toy and for the real DDPM, and uses it to read the lecture's claims about the probability flow ODE, the reverse SDE and the $\eta$-family.
+1. **The weighted average on a map.** For a real DDPM and its 30,000 CelebA-HQ training photos (60,000 with mirror images), the exact minimizer of the loss is computed and drawn on a map of the photos, next to the trained network's guess from the same noisy image. The average ends on one photo; the network goes where there is no photo.
+2. **More photos do not change the ending.** The same noisy images are read against random training sets of 600, 6,000 and 60,000 photos.
+3. **One copies, one creates.** Both are run to the end from the same starting noise.
+4. **Why does the network not copy?** This is an open question. The scene illustrates one hypothesis: the same weighted average, computed patch by patch.
 
 ## 1. Topic and mathematical background
 
@@ -54,10 +55,10 @@ where both runs of $\omega$ share the start and the kicks. 1 means the same end 
 
 ### The demo (`index.html`)
 
-- **Scene 1, the vote.** The wall shows the 600 training photos with the largest weight for this start, the heaviest in the centre. Each photo is as bright as its share $w_i$ of the vote (brightness is $\sqrt{\min(1,w_iN_\text{eff})}$, so a photo with an average share among those still in the vote is fully lit). The animation runs the sampler from noise to image: the wall goes dark around one photo, the orange number counts the photos still in the vote ($N_\text{eff}$), and three tiles show the exact minimizer's answer, the noisy image $x_t$ and the trained network's answer from that same $x_t$. **Pause** or drag the **noise → image** slider to stop at any time. **Another start** switches between 12 starting noises.
-- **Scene 2, one copies, one creates.** Two rows of 12 faces from the same 12 starts: the sampler with the trained network, and the same sampler with the exact minimizer. Every 1.1 s each face is swapped for its nearest training photo and back. The lower row does not change, because its outputs are training photos; the upper row does. **Pause** stops the swap; press and hold the rows to hold the training photos.
-- **Scene 3, who else sees this face?** The same 12 starting noises are given to five other readers. Each card shows the reader's agreement with the DDPM (the cosine between 64×64 outputs after each reader's mean image is removed) as a number and a bar. The row under the DDPM's faces shows the selected reader; the page cycles through the readers until a card is clicked.
-- **Scene 4, every outcome at once.** The 3D sheet $X(t,\omega)$ of the one-dimensional toy. It plays a 20-second story when it comes into view (**Play the story** plays it again): no noise, full noise, sort each time slice, 8 training points, full noise on 8 training points. Any control stops the story. **Noise η** slides from the ODE to the SDE; **Sort each time slice** moves every point to its rank; **The true density / 32 / 8 training points** replaces the data density by a finite training set, so the exact denoiser becomes the softmax average of Scene 1; **Fix ω / Sheet / Fix t** are camera presets. Drag to turn; click, then scroll, to zoom; hover a line to read its value.
+- **Scene 1, the map.** Each small face is one of the 600 training photos with the most weight for this starting noise, as bright as its weight $w_i$. The map is the plane through three images: the mean photo, the photo the average ends on, and the network's final face; positions are exact linear projections, so the weighted average of the photos sits exactly at the weighted average of their dots. The orange face is the loss's exact answer $\hat x_0^\star$ and the blue face is the trained network's guess from the same noisy image; each leaves a trail. The animation runs from noise to image. **Pause** or drag **noise → image** to stop at any time; **Another start** switches between 12 starting noises; **Map / Wall** switches to the same photos as a grid ordered by weight. The orange number is $N_\text{eff}=\exp(\text{entropy of }w)$, the effective number of photos that carry the average.
+- **Scene 2, a hundred times more photos.** Three tiles show the exact answer for training sets of 600, 6,000 and 60,000 photos at the same time $t$, with the effective number of photos under each. The chart shows the three counts over time with a cursor at the current $t$. The scene plays by itself and moves to the next starting noise after each run; **Pause** and the slider stop it.
+- **Scene 3, one copies, one creates.** Two rows of 12 faces from the same 12 starts: the sampler with the trained network, and the same sampler with the exact answer. Every 1.1 s each face is swapped for its nearest training photo and back. The lower row does not change, because its outputs are training photos. **Pause** stops the swap; press and hold the rows to hold the training photos.
+- **Scene 4, average patch by patch.** Four cards choose the window: the whole image (the loss's exact answer) or a window of 23, 11 or 5 pixels. The rows show the sampler's outputs for 12 starting noises, a map of which training photo each pixel leans on most (one colour per photo), and the nearest training photo of each output. The page cycles through the cards until one is clicked.
 
 ### The long form (`notes.html`)
 
@@ -75,7 +76,7 @@ where both runs of $\omega$ share the start and the kicks. 1 means the same end 
 ```
 site/                 the web page (static files, no build step)
   index.html          the demo: four scenes, layout, styles
-  demo.js             the demo's four scenes (reads copier.json, wall.json, readers.json)
+  demo.js             the demo's four scenes (reads copier.json, wall.json, local.json)
   notes.html          the long form: text, layout, styles
   core.js             exact-score engine: Gaussian-mixture denoiser, VP schedule, DDIM-eta step
   omega.js            the toy process X(t, omega), sorting, quantiles, memory metric
@@ -89,7 +90,8 @@ realmodel/
   make_assets.py      turns the run into JPEG sprites and real.json for the page
   prep_data.py        decodes the CelebA-HQ 256 parquet copy into one uint8 array
   copier_runs.py      Part one: exact minimizer, Gaussian denoiser and network on 128 outcomes -> copier.json, sprites
-  wall_runs.py        Scene 1: the weights of the 600 heaviest photos at 31 times, for 12 outcomes -> wall.json, sprites
+  wall_runs.py        Scenes 1 and 2: the weights of the 600 heaviest photos at 31 times, their map coordinates, and the same for random training sets of 600 and 6,000 -> wall.json, sprites
+  local_runs.py       Scene 4: the weighted average with a local window, on 64x64 photos -> local.json, sprites
   readers_runs.py     Part two: the same starts through NCSN++ (VE), NCSN++ FFHQ and the church DDPM
   make_readers_assets.py  agreement between readers -> readers.json
   start_test.py       the start and step-count controls for the law of eta = 0 and eta = 1
@@ -121,12 +123,13 @@ python realmodel/make_assets.py outputs/run site/assets --tile 96
 # parts one and two, and the start test (photos: huggingface-cli download korexyz/celeba-hq-256x256 --repo-type dataset)
 python realmodel/prep_data.py data/celebahq256 data/celebahq256_u8.npy
 python realmodel/copier_runs.py data/celebahq256_u8.npy outputs/copier            # 14 minutes; add --preflight for the CPU check
-python realmodel/wall_runs.py data/celebahq256_u8.npy outputs/wall                # 1 minute; same seeds and run as copier_runs.py
+python realmodel/wall_runs.py data/celebahq256_u8.npy outputs/wall                # 2 minutes; same seeds and run as copier_runs.py
+python realmodel/local_runs.py data/celebahq256_u8.npy outputs/local --n 12       # add --preflight for the CPU check
 for w in ve ve_ffhq church; do python realmodel/readers_runs.py outputs/readers --which $w --ve_norm rho --tag _$w; done
 python realmodel/make_readers_assets.py outputs/copier outputs/readers site/assets/readers.json
 python realmodel/start_test.py data/celebahq256_u8.npy outputs/start-test
 python realmodel/make_start_assets.py outputs/start-test site/assets/start.json data/celebahq256_u8.npy
-cp outputs/copier/copier.json outputs/copier/assets/*.jpg outputs/readers/reader_*.jpg outputs/wall/wall.json outputs/wall/assets/wall_*.jpg site/assets/
+cp outputs/copier/copier.json outputs/copier/assets/*.jpg outputs/readers/reader_*.jpg outputs/wall/wall.json outputs/wall/assets/*.jpg outputs/local/local.* outputs/local/local_src.png site/assets/
 # toy numbers and the page
 node site/tools/toy_numbers.js
 cd site && python3 -m http.server 8000                                # open http://localhost:8000
@@ -137,6 +140,10 @@ Python packages: `torch`, `diffusers`, `accelerate`, `numpy`, `pillow`, `pyarrow
 ## 4. Observations
 
 **The exact minimizer collapses onto one photo while $x_t$ is still noise to the eye (real).** Along the network's own sampling run, the median $N_\text{eff}$ over 128 outcomes is 24,463 of 60,000 at $t=999$, 8,180 at $t=959$, 1,214 at $t=919$, 336 at $t=899$, 31 at $t=859$, 4.0 at $t=799$, 2.0 at $t=759$ and 1.12 at $t=699$; it is below 1.05 from $t=679$ on. An outcome first drops below two photos at step 24 of 100 at the median (range 12 to 45).
+
+**A hundred times more photos do not change the ending (real).** For 12 starts, the noisy images of the network's run are read against random training sets of 600 and 6,000 candidates (photos with their mirror images) and against all 60,000. Early in the run the effective number of photos scales with the size of the set: at $t=999$ it is 260, 2,179 and 22,429 for the first start. The time at which fewer than two photos carry the average does not: its median is $t=794$, $784$ and $769$, so a hundred times more photos move it by 25 of 1,000 steps, and in 6 of the 12 starts the largest set ends sooner than the smallest. Before this run we predicted a shift of about 50 steps per tenfold step, from the assumption that the count scales with the set at all times; the run refutes that assumption near the end. More photos also give a closer photo, and a closer photo wins faster.
+
+**A local window stops the copying (illustration, 64×64).** Scene 4 runs the same sampler with the weighted average computed per pixel from a window around it (`local_runs.py`; 12 starts, 50 steps, 60,000 candidates at 64×64). With the whole image as the window, 12 of 12 outputs are training photos (RMSE at most 0.001) and every pixel leans on one photo. With a window of 23, 11 and 5 pixels, 0 of 12 are copies: the nearest training photo is 0.37, 0.40 and 0.42 away at the median (two training photos are 0.34 apart on the same measure), and a face draws on about 175, 700 and 2,200 photos. The outputs are rough collages, not good faces. This is a simplified form of the local score machine of Kamb and Ganguli (2024, arXiv 2412.20292): one window size for all times, and no translation equivariance. It illustrates one hypothesis for why a network does not copy; it is not a measurement on the DDPM, and the question is open.
 
 **A sampler with the exact minimizer returns training photos; the network does not (real).** With $\hat x_0^\star$ in the network's place, 128 of 128 runs end on a training photo (64×64 RMSE at most 0.0012). The network's face is 0.36 from its nearest training photo at the median and never closer than 0.24; a training photo is 0.34 from its nearest other photo, and a random photo is 0.70 away. So the network's faces stand among the photos as one more photo would.
 

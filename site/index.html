@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Omega Axis: who decides the face?</title>
-<meta name="description" content="An interactive demo on diffusion models. Watch the exact minimizer of a real DDPM's training loss vote among its 60,000 training photos, next to the trained network, and see which other models read the same noise the same way.">
+<title>The Omega Axis: 60,000 photos are not p_data</title>
+<meta name="description" content="A visual demo on diffusion models. The lectures take every expectation under the data distribution; training has a finite set of photos. For a real DDPM trained on faces, the page computes the exact minimizer of the training loss, a weighted average of the 60,000 training photos, and shows where it goes, what more data changes, and how the trained network differs.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
@@ -42,9 +42,9 @@ button{font:inherit;color:inherit}
 #s1{padding:0 0 clamp(20px,3vh,40px);justify-content:flex-start;gap:clamp(14px,2.4vh,26px)}
 .hero{position:relative;background:#060505}
 #wall{display:block;width:100%}
-.scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,7,6,.97) 0%,rgba(8,7,6,.92) 27%,rgba(8,7,6,.6) 37%,transparent 46%),linear-gradient(0deg,var(--bg) 0%,transparent 14%),linear-gradient(180deg,rgba(8,7,6,.7) 0%,transparent 12%);pointer-events:none}
-.title{position:absolute;left:max(4vw,16px);bottom:clamp(20px,5vh,54px);width:min(36vw,540px);display:flex;flex-direction:column;gap:clamp(12px,2vh,20px)}
-.title h1{font-size:clamp(44px,5.9vw,92px)}
+.scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,7,6,.97) 0%,rgba(8,7,6,.92) 23%,rgba(8,7,6,.55) 31%,transparent 39%),linear-gradient(0deg,var(--bg) 0%,transparent 14%),linear-gradient(180deg,rgba(8,7,6,.7) 0%,transparent 12%);pointer-events:none}
+.title{position:absolute;left:max(4vw,16px);bottom:clamp(20px,5vh,54px);width:min(32vw,480px);display:flex;flex-direction:column;gap:clamp(12px,2vh,20px)}
+.title h1{font-size:clamp(40px,4.9vw,78px)}
 .walltag{position:absolute;right:max(4vw,16px);bottom:14px;font-size:13px;color:#d9d2c5;background:rgba(6,5,5,.8);padding:8px 12px;border-radius:5px;pointer-events:none;display:flex;flex-direction:column;gap:4px;align-items:flex-end;max-width:calc(100% - 32px)}
 .walltag .eq{font-size:13.5px;max-width:100%}
 .deck{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(18px,3vw,48px);align-items:center;padding:0 max(4vw,16px)}
@@ -137,7 +137,24 @@ input[type=range]:focus-visible{outline:2px solid var(--ink);outline-offset:4px;
 footer{padding:40px max(4vw,16px) 56px;border-top:1px solid var(--line);color:var(--mute);font-size:14.5px;display:flex;flex-wrap:wrap;gap:10px 32px;justify-content:space-between}
 footer a{color:var(--ink)}
 footer p{max-width:70ch}
+.split2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(18px,3vw,48px);align-items:center}
+.split2>div{display:flex;flex-direction:column;gap:18px;min-width:0}
+.sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1vw,16px)}
+.sz{margin:0}
+.sz .pic{box-shadow:0 0 0 2px var(--loss)}
+.sz figcaption{margin-top:10px;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.3;color:var(--mute)}
+.sz figcaption b{color:var(--ink);font-weight:600}
+.sz .nn{font-size:clamp(30px,3.6vw,56px);font-weight:800;letter-spacing:-.04em;line-height:1;color:var(--loss);font-variant-numeric:tabular-nums}
+.chart svg{display:block;width:100%;height:auto}
+.chart svg text{font-size:12px;fill:var(--mute)}
+.dial.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.side .seg{align-self:flex-start}
+.t i.px{image-rendering:pixelated}
+.title h1 sub{font-size:.5em;letter-spacing:0}
 @media(max-width:900px){
+ .split2{grid-template-columns:1fr}
+ .dial.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dial.four button:last-child{grid-column:auto}
  .head2{grid-template-columns:1fr}
  #s1{padding-top:56px}
  .title{position:static;width:auto;padding:0 max(4vw,16px) 18px;background:var(--bg)}
@@ -166,31 +183,47 @@ footer p{max-width:70ch}
 <main>
 <section class="scene" id="s1">
  <div class="hero">
-  <canvas id="wall" role="img" aria-label="A wall of training photos; each one is as bright as its share of the vote"></canvas>
+  <canvas id="wall" role="img" aria-label="A map of 600 training photos, each as bright as its weight, with the weighted average and the trained network's answer moving over it"></canvas>
   <div class="scrim"></div>
   <div class="title">
-   <h1 class="rise">Who decides the face?</h1>
-   <p class="lead rise d1">A diffusion model learns to guess the clean image under the noise. Its training loss has one <b>exact best guess</b>: a vote among the 60,000 training photos. Watch the vote, next to the <b>trained network</b>.</p>
+   <h1 class="rise">60,000 photos are not <i>p</i><sub>data</sub></h1>
+   <p class="lead rise d1">The lectures average over every possible face. Training has only its photos, so the loss's exact best guess is a <b>weighted average of 60,000 photos</b>. Watch where that average goes, and where the <b>trained network</b> goes.</p>
   </div>
-  <div class="walltag"><span id="wallTag">Training photos, each as bright as its share \(w_i\) of the vote</span><span class="eq">\(\displaystyle \hat x_0^\star=\sum_{i} w_i\,x_i,\quad w_i\propto \exp\!\big(-\|x_t-\alpha_t x_i\|^2/2\sigma_t^2\big)\)</span></div>
+  <div class="walltag"><span id="wallTag">600 training photos, each as bright as its weight \(w_i\). The orange face is their weighted average.</span><span class="eq">\(\displaystyle \hat x_0^\star=\sum_{i} w_i\,x_i,\quad w_i\propto \exp\!\big(-\|x_t-\alpha_t x_i\|^2/2\sigma_t^2\big)\)</span></div>
  </div>
  <div class="deck rise d2">
-  <div class="count"><span id="nBig">–</span><span class="unit"><b id="nUnit">training photos still in the vote</b><span id="nNote">of 60,000</span></span></div>
+  <div class="count"><span id="nBig">–</span><span class="unit"><b id="nUnit">training photos carry the average</b><span id="nNote">of 60,000</span></span></div>
   <div class="stage">
-   <figure class="ans is-loss"><div class="pic" id="gE"><i></i><i></i></div><figcaption><b>The loss's exact answer</b>the vote's weighted average</figcaption></figure>
+   <figure class="ans is-loss"><div class="pic" id="gE"><i></i><i></i></div><figcaption><b>The loss's exact answer</b>the weighted average of the photos</figcaption></figure>
    <figure class="ans"><div class="pic" id="gX"><i></i><i></i></div><figcaption><b>The noisy image</b><span id="tLab">t = 999</span></figcaption></figure>
    <figure class="ans is-net"><div class="pic" id="gN"><i></i><i></i></div><figcaption><b>The trained network's answer</b>a real DDPM, same noisy image</figcaption></figure>
   </div>
   <div class="side">
    <div class="scrub"><button class="round" id="play" aria-label="Pause">❚❚</button><span class="ends">noise</span><input type="range" id="time" min="0" max="30" step="0.01" value="0" aria-label="Time, from noise to image"><span class="ends">image</span></div>
    <div class="omegas" id="omegas"><span>Another start</span></div>
+   <div class="seg" role="group" aria-label="View"><button data-wv="map" aria-pressed="true">Map</button><button data-wv="wall" aria-pressed="false">Wall</button></div>
   </div>
  </div>
 </section>
 
+<section class="scene" id="sN">
+ <div class="head2">
+  <div><div class="kick rise">02 · would more photos fix it?</div><h2 class="rise d1">100× more photos.<br>The same ending.</h2></div>
+  <div><p class="lead rise d2">One noisy image, read against training sets of three sizes. Every average still ends on a single photo, at almost the same time.</p><p class="cap rise d2" id="nSay"></p></div>
+ </div>
+ <div class="split2 rise d3">
+  <div>
+   <div class="sizes" id="sizes"></div>
+   <div class="scrub"><button class="round" id="playN" aria-label="Pause">❚❚</button><span class="ends">noise</span><input type="range" id="timeN" min="0" max="30" step="0.01" value="0" aria-label="Time, from noise to image"><span class="ends">image</span><span class="ends" id="tN">t = 999</span></div>
+  </div>
+  <div class="chart" id="nChart"></div>
+ </div>
+ <p class="cap" id="capN"></p>
+</section>
+
 <section class="scene" id="s2">
  <div class="head2">
-  <div><div class="kick rise">02 · run both to the end</div><h2 class="rise d1">One copies.<br>One creates.</h2></div>
+  <div><div class="kick rise">03 · run both to the end</div><h2 class="rise d1">One copies.<br>One creates.</h2></div>
   <div><p class="lead rise d2">The same starting noise, the same sampler. Only the guesser differs. The page keeps swapping every face for <b>its nearest training photo</b>. Watch which row changes.</p>
    <div class="now rise d2" id="now"><span class="pill" id="pill">sampler output</span><button class="ghostbtn" id="blinkBtn" aria-pressed="false">Pause</button></div></div>
  </div>
@@ -203,51 +236,32 @@ footer p{max-width:70ch}
  <p class="cap" id="cap2"></p>
 </section>
 
-<section class="scene" id="s3">
+<section class="scene" id="sL">
  <div class="head2">
-  <div><div class="kick rise">03 · the same noise, other readers</div><h2 class="rise d1">Who else sees this face?</h2></div>
-  <div><p class="lead rise d2">Give the same noise to other machines. The number is how much each one agrees with the DDPM: <b>1</b> is the same image, <b>0</b> is no relation.</p></div>
+  <div><div class="kick rise">04 · why does the network not copy? an open question</div><h2 class="rise d1">One idea: average<br>patch by patch.</h2></div>
+  <div><p class="lead rise d2">Nobody has the full answer. One leading idea is that a network compares neighbourhoods, not whole images. So give the same weighted average a <b>small window</b>: every pixel weighs the photos by its own patch.</p></div>
  </div>
- <div class="dial rise d2" id="dial" role="group" aria-label="Reader"></div>
+ <div class="dial four rise d2" id="pdial" role="group" aria-label="Window size"></div>
  <div class="rows rise d3">
-  <div class="rowlab"><b class="net">The DDPM</b><span>12 starting noises, left to right</span></div>
-  <div class="strip" id="readRef"></div>
-  <div class="rowlab"><b id="readName">–</b><span>the same 12 noises</span></div>
-  <div class="strip" id="readRow"></div>
+  <div class="rowlab"><b>Sampler output</b><span class="n">12 starting noises, 64×64 photos</span></div>
+  <div class="strip" id="locOut"></div>
+  <div class="rowlab"><b>Which photo each pixel leans on most</b><span class="n">one colour per training photo</span></div>
+  <div class="strip" id="locSrc"></div>
+  <div class="rowlab"><b>Nearest training photo</b><span class="n" id="locName"></span></div>
+  <div class="strip" id="locNear"></div>
  </div>
- <p class="cap">Two networks, two SDEs and two sets of photos agree with each other. The reader that agrees least with the DDPM is the exact minimizer of the DDPM's own loss.</p>
+ <p class="cap">This is an illustration of one hypothesis, not a result about the DDPM. It is a simplified form of the local score machine of Kamb and Ganguli (2024), with one window size for all times, on 64×64 copies of the same photos. The window makes the average stop copying, and each face becomes a collage of many photos. The collages are rough: this shows the direction of the idea, not the quality of a trained network, and whether a network works this way is not settled.</p>
 </section>
 
-<section class="scene" id="s4">
- <div class="head2">
-  <div><div class="kick rise">04 · the same story in one dimension</div><h2 class="rise d1">Every outcome at once.</h2></div>
-  <div><p class="lead rise d2">A sampler is a function \(X(t,\omega)\) of time and of the outcome \(\omega\) of its randomness. Each line is one \(\omega\) of a toy with an exact denoiser. Play the story, or turn the dials yourself.</p></div>
- </div>
- <div class="fig3d rise d2" id="hero3d"><div class="hint">Drag to turn. Click, then scroll, to zoom.</div><div class="tip" id="tip"></div><div class="story" id="story" hidden></div></div>
- <div class="ctl">
-  <button class="ghostbtn" id="storyBtn">▶ Play the story</button>
-  <label>Noise \(\eta\) <input type="range" id="eta" min="0" max="1" step="0.05" value="0"> <span class="val" id="etaV">0.00</span></label>
-  <span class="seg" role="group" aria-label="Sampler"><button data-eta="0" aria-pressed="true">ODE · DDIM</button><button data-eta="1" aria-pressed="false">SDE · DDPM</button></span>
-  <button class="ghostbtn" id="sortBtn" aria-pressed="false">Sort each time slice</button>
-  <span class="seg" role="group" aria-label="Data of the toy"><button data-pts="0" aria-pressed="true">The true density</button><button data-pts="32" aria-pressed="false">32 training points</button><button data-pts="8" aria-pressed="false">8 points</button></span>
-  <span class="seg" role="group" aria-label="Camera"><button data-view="paths" aria-pressed="false">Fix ω</button><button data-view="oblique" aria-pressed="true">Sheet</button><button data-view="laws" aria-pressed="false">Fix t</button></span>
- </div>
- <div class="readline" aria-live="polite"><span><b id="rMem">–</b>of the start's order survives to the end</span><span><b id="rGapS">–</b>distance of the sorted outcomes from the exact law</span></div>
- <div class="eq">\(\displaystyle d\bar x=\Big[f-\tfrac{1+\eta^2}{2}\,g^2\,\nabla\log p_t(\bar x)\Big]dt+\eta\,g\,d\bar w\)&ensp; has the same law \(p_t\) for every \(\eta\). The sheet does not.</div>
-</section>
 </main>
 
 <footer>
- <p>Real models: <code>google/ddpm-celebahq-256</code>, NCSN++ on CelebA-HQ and FFHQ, a DDPM on LSUN churches. Every picture and number is measured, not staged.</p>
+ <p>Real model: <code>google/ddpm-celebahq-256</code> and its 30,000 training photos (CelebA-HQ) with their mirror images. Scenes 1 to 3 are measured on that model; scene 4 is an illustration.</p>
  <p><a href="notes.html">Method, every number, limits and references</a> · <a href="https://github.com/ohjoonhee/omega-axis">Source</a></p>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="core.js"></script>
-<script src="omega.js"></script>
-<script src="view3d.js"></script>
 <script src="demo.js"></script>
 </body>
 </html>
