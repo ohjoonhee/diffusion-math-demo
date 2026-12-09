@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Diffusion Loss on a Finite Training Set</title>
-<meta name="description" content="A project page on diffusion models. The lectures assume a data distribution; training has a finite set of photos. For a real DDPM trained on faces, the page computes the exact minimizer of the training loss, shows that it returns training photos, and compares it with the trained network.">
+<meta name="description" content="A project on diffusion models, with four interactive demos. The lectures assume a data distribution; training has a finite set of photos. For a real DDPM trained on faces, the project computes the exact minimizer of the training loss, shows that it returns training photos, and compares it with the trained network.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap">
@@ -261,9 +261,10 @@ footer a{color:#1c7ed6}
 
 <section class="prose" id="summary">
  <h2>Summary</h2>
- <p>The lectures derive diffusion models for a data distribution \(p_\text{data}\). In practice, the loss is computed on a finite set of training photos. This page asks what the loss asks for in that case.</p>
+ <p>The lectures derive diffusion models for a data distribution \(p_\text{data}\). In practice, the loss is computed on a finite set of training photos. This project asks what the loss asks for in that case.</p>
  <p>The answer has a closed form: the exact minimizer of the loss is a weighted average of the training photos. We compute it for a real DDPM and its 30,000 CelebA-HQ training photos, and compare it with the trained network.</p>
  <p>The <b class="loss">exact minimizer</b> returns training photos. The <b class="net">trained network</b> does not. Why the network's departure from the minimizer gives good new faces is an open question.</p>
+ <p>The project has six steps. Steps 3 to 6 each contain one interactive demo, numbered Demo 1 to Demo 4.</p>
 </section>
 
 <section class="prose" id="p1">
@@ -431,7 +432,7 @@ footer a{color:#1c7ed6}
 <footer>
  <p>Final project for Mathematical Principles of Diffusion Models, Fall 2026.</p>
  <p><a href="https://github.com/ohjoonhee/diffusion-math-demo">Source</a></p>
- <p>The page style follows the <a href="https://nerfies.github.io/">Nerfies</a> project page.</p>
+ <p>The style of this project follows the <a href="https://nerfies.github.io/">Nerfies</a> project page.</p>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
