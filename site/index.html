@@ -339,30 +339,10 @@ footer a{color:#1c7ed6}
 <section class="scene" id="s1">
  <div class="prose">
   <h2><span class="n">3</span>Following the weighted average through sampling</h2>
-  <p class="lead">We follow one sampling run of the <b class="net">trained network</b>, from noise to image. At every step we also compute the <b class="loss">weighted average</b> for the same noisy image.</p>
+  <p class="lead">We follow twelve sampling runs of the <b class="net">trained network</b>, from noise to image. At every step we also compute the <b class="loss">weighted average</b> for the same noisy image.</p>
  </div>
- <div class="fig wide">
- <div class="hero">
-  <canvas id="wall" role="img" aria-label="A map of the training photos, arranged by visual similarity, each as bright as its weight. Two pins descend onto it over time: the weighted average, which lands on one photo, and the trained network's guess, which lands between photos."></canvas>
-  <div class="walltag"><span id="wallTag">Dots: the 30,000 training photos, similar ones together (SigLIP2 + UMAP, used only for layout). Brightness: the weight \(w_i\), computed on pixels. Height: time \(t\).</span><span id="wallTag2" hidden>600 training photos, each as bright as its weight \(w_i\).</span></div>
- </div>
- <div class="deck rise d2">
-  <div class="count"><span id="nBig">–</span><span class="unit"><b id="nUnit">training photos carry the average</b><span id="nNote">of 60,000</span></span></div>
-  <div class="stage">
-   <figure class="ans is-loss"><div class="pic" id="gE"><i></i><i></i></div><figcaption><b>The weighted average</b>the loss's exact answer</figcaption></figure>
-   <figure class="ans"><div class="pic" id="gX"><i></i><i></i></div><figcaption><b>The noisy image</b><span id="tLab">t = 999</span></figcaption></figure>
-   <figure class="ans is-net"><div class="pic" id="gN"><i></i><i></i></div><figcaption><b>The trained network's answer</b>same noisy image</figcaption></figure>
-  </div>
-  <div class="side">
-   <div class="scrub"><button class="round" id="play" aria-label="Pause">❚❚</button><span class="ends">noise</span><input type="range" id="time" min="0" max="30" step="0.01" value="0" aria-label="Time, from noise to image"><span class="ends">image</span></div>
-   <div class="omegas" id="omegas"><span>Another start</span></div>
-   <div class="seg" role="group" aria-label="View"><button data-wv="map" aria-pressed="true">Map</button><button data-wv="wall" aria-pressed="false">Wall</button></div>
-  </div>
- </div>
- </div>
- <p class="figcap">Demo 1. Both predictions over a map of the training photos, with time on the vertical axis.</p>
  <div class="trajembed"><iframe id="traj3d" src="traj-embed.html" title="All twelve sampling runs in three dimensions" loading="lazy" scrolling="no"></iframe></div>
- <p class="figcap">Demo 1, all twelve runs. Time runs horizontally, from noise (right) to the training photos (left); the depth and height are the same map of the photos. Orange: the sampler run with the weighted average from the same noise. Blue: the trained network's guess. Click a noise to follow one start; the panel below the plot shows the slice at the chosen time.</p>
+ <p class="figcap">Demo 1. Twelve sampling runs. Time runs horizontally, from noise (right) to the training photos (left); the depth and height are the same map of the photos. Orange: the sampler run with the weighted average from the same noise. Blue: the trained network's guess. Click a noise to follow one start; the panel below the plot shows the slice at the chosen time.</p>
  <div class="prose">
   <p>At high noise, the weighted average is a blur of many photos. Then the weights concentrate, and the average moves onto a single training photo. The network's prediction ends somewhere else.</p>
   <div class="res"><p>The number of photos that carry the average, \(N_\text{eff}=\exp(-\sum_i w_i\ln w_i)\), falls from about 24,000 at the start to about two by \(t\approx 760\) of 1,000. At that time the image still looks like noise.</p></div>

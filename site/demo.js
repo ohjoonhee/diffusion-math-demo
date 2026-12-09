@@ -314,7 +314,7 @@
 
   const fail = (el, e) => { console.error(e); $(el).insertAdjacentHTML('beforeend', ' <b style="color:#ffb4a3">The real-model data could not be loaded here.</b>'); };
   const pC = json('assets/copier.json');
-  Promise.all([pC, json('assets/wall.json?v=3')]).then(([C, W]) => vote(C, W)).catch((e) => fail('#s1 .lead', e));
+  if ($('#wall')) Promise.all([pC, json('assets/wall.json?v=3')]).then(([C, W]) => vote(C, W)).catch((e) => fail('#s1 .lead', e));
   pC.then(blink).catch((e) => fail('#s2 .lead', e));
   Promise.all([pC, json('assets/wall.json?v=3')]).then(([C, W]) => sizes(C, W)).catch((e) => fail('#sN .lead', e));
   json('assets/local.json').then(local).catch((e) => fail('#sL .lead', e));
