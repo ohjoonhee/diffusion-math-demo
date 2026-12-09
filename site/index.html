@@ -7,7 +7,7 @@
 <meta name="description" content="A project page on diffusion models. The lectures assume a data distribution; training has a finite set of photos. For a real DDPM trained on faces, the page computes the exact minimizer of the training loss, shows that it returns training photos, and compares it with the trained network.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
 /* IDEA: a dark room with one experiment per screen. The loss is orange, the network is blue, everywhere.
@@ -200,6 +200,47 @@ main>section.prose{margin-top:clamp(44px,7vh,68px)}
 .walltag{font-size:13.5px}
 footer{margin-top:clamp(48px,8vh,80px)}
 @media(max-width:900px){#s1{padding-top:0}.prose{font-size:16.5px}}
+
+/* ---------- style: after the Nerfies project page (nerfies.github.io). A white page, a centred column,
+   Noto Sans, dark pill buttons, centred section titles; every demo sits in a dark rounded panel. ---------- */
+:root{color-scheme:light;--bg:#fff;--ink:#363636;--mute:#7a7a7a;--dim:#b5b5b5;--line:#dbdbdb;--panel:#f5f5f5;--loss:#d2452a;--net:#1b7d9c}
+.fig{color-scheme:dark;--bg:#0b0a09;--ink:#f3eee4;--mute:#9a9388;--dim:#5f5a52;--line:#2a2723;--panel:#141210;--loss:#ff6b47;--net:#62c7e3;
+ background:var(--bg);color:var(--ink);border-radius:12px;padding:clamp(14px,2.2vw,28px);width:100%;max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:clamp(14px,2vh,24px);overflow:hidden;box-shadow:0 8px 30px -12px rgba(10,10,10,.35)}
+.fig.wide{padding:0 0 clamp(16px,2.4vw,28px)}
+.fig .hero{background:#060505}
+body{font:16px/1.5 "Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#4a4a4a}
+h1,h2{color:#363636;font-weight:600;letter-spacing:-.01em}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.125}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.125}
+h2 .n{color:#b5b5b5;font-weight:600}
+.pp{max-width:960px;padding-top:clamp(40px,7vh,72px);gap:14px}
+.pp .sub{font-size:clamp(17px,1.8vw,20px);color:#4a4a4a;line-height:1.5}
+.pp .course{font-size:16px;color:#7a7a7a}
+.btns{margin-top:6px}
+.btns a{background:#363636;color:#fff;font-weight:400;font-size:16px;padding:7px 20px;border-radius:290486px}
+.btns a:hover{background:#292929}
+.prose{max-width:800px;width:calc(100% - 2 * max(3vw,14px));padding:0;font-size:16px;line-height:1.6;color:#4a4a4a;gap:14px}
+.prose h2{text-align:center;margin-bottom:8px}
+.prose p{text-align:justify}
+.prose a{color:#1c7ed6}
+.prose code{font-size:.9em;background:#f5f5f5;color:#da1039;padding:.15em .4em;border-radius:3px}
+.deq{background:#f5f5f5;color:#363636;border-radius:6px;font-size:17px}
+.res{border-left:4px solid #dbdbdb;background:#fafafa;padding:12px 16px;border-radius:0 6px 6px 0}
+.res p{text-align:left}
+.res b{color:#363636}
+.figcap{font-size:15px;color:#7a7a7a;max-width:800px;padding:0}
+.fig .stage{grid-template-columns:repeat(3,clamp(104px,12vw,172px))}
+.fig .deck{padding:0 clamp(14px,2.2vw,28px);gap:clamp(14px,2.4vw,36px)}
+.box{background:#f5f5f5;border-radius:8px;padding:28px 30px}
+.box h2{text-align:center}
+.box li{line-height:1.55}
+.scene{padding-left:max(3vw,14px);padding-right:max(3vw,14px);gap:24px}
+#s1{padding:0 max(3vw,14px)}
+.scene>.prose{padding:0;width:100%}
+main>section.prose,.scene{margin-top:clamp(48px,8vh,76px)}
+footer{background:#fafafa;border-top:0;color:#7a7a7a;padding:44px max(4vw,16px) 56px;font-size:15px;justify-content:center;text-align:center;flex-direction:column;align-items:center;gap:8px}
+footer a{color:#1c7ed6}
+@media(max-width:900px){.prose p{text-align:left}.fig .stage{grid-template-columns:repeat(3,minmax(0,1fr))}.fig{border-radius:8px}.fig.wide{padding-bottom:16px}.fig .hero{background:var(--bg)}}
 </style>
 </head>
 <body>
@@ -240,6 +281,7 @@ footer{margin-top:clamp(48px,8vh,80px)}
   <h2><span class="n">3</span>Following the weighted average through sampling</h2>
   <p class="lead">We follow one sampling run of the <b class="net">trained network</b>, from noise to image. At every step we also compute the <b class="loss">weighted average</b> for the same noisy image.</p>
  </div>
+ <div class="fig wide">
  <div class="hero">
   <canvas id="wall" role="img" aria-label="A map of the training photos, arranged by visual similarity, each as bright as its weight. Two pins descend onto it over time: the weighted average, which lands on one photo, and the trained network's guess, which lands between photos."></canvas>
   <div class="walltag"><span id="wallTag">Dots: the 30,000 training photos, similar ones together (SigLIP2 + UMAP, used only for layout). Brightness: the weight \(w_i\), computed on pixels. Height: time \(t\).</span><span id="wallTag2" hidden>600 training photos, each as bright as its weight \(w_i\).</span></div>
@@ -257,6 +299,7 @@ footer{margin-top:clamp(48px,8vh,80px)}
    <div class="seg" role="group" aria-label="View"><button data-wv="map" aria-pressed="true">Map</button><button data-wv="wall" aria-pressed="false">Wall</button></div>
   </div>
  </div>
+ </div>
  <p class="figcap">Demo 1. Both predictions over a map of the training photos, with time on the vertical axis.</p>
  <div class="prose">
   <p>At high noise, the weighted average is a blur of many photos. Then the weights concentrate, and the average moves onto a single training photo. The network's prediction ends somewhere else.</p>
@@ -268,13 +311,15 @@ footer{margin-top:clamp(48px,8vh,80px)}
  <div class="prose">
   <h2><span class="n">4</span>The exact minimizer copies; the network does not</h2>
   <p class="lead">Now we run the sampler to the end twice from the same starting noise: once with the trained network, and once with the weighted average. We compare each final image with its nearest training photo.</p>
-  <div class="now rise d2" id="now"><span class="pill" id="pill">sampler output</span><button class="ghostbtn" id="blinkBtn" aria-pressed="false">Pause</button></div>
  </div>
+ <div class="fig">
+ <div class="now rise d2" id="now"><span class="pill" id="pill">sampler output</span><button class="ghostbtn" id="blinkBtn" aria-pressed="false">Pause</button></div>
  <div class="rows rise d3" id="pairs">
   <div class="rowlab"><b class="net">Sampler with the trained network</b><span class="n"><b class="net" id="nNew">–</b>new faces</span></div>
   <div class="strip" id="stripN"></div>
   <div class="rowlab"><b class="loss">Sampler with the weighted average</b><span class="n"><b class="loss" id="nCopy">–</b>training photos, pixel for pixel</span></div>
   <div class="strip" id="stripE"></div>
+ </div>
  </div>
  <p class="figcap">Demo 2. Final images from both samplers. The view switches between each image and its nearest training photo.</p>
  <p class="cap" id="cap2" hidden></p>
@@ -291,12 +336,14 @@ footer{margin-top:clamp(48px,8vh,80px)}
   <h2><span class="n">5</span>A larger training set does not change the ending</h2>
   <p class="lead">A natural guess is that copying is a small-data problem. We test this by reading the same noisy images against training sets of three sizes: 600, 6,000 and 60,000 photos.</p>
  </div>
+ <div class="fig">
  <div class="split2 rise d3">
   <div>
    <div class="sizes" id="sizes"></div>
    <div class="scrub"><button class="round" id="playN" aria-label="Pause">❚❚</button><span class="ends">noise</span><input type="range" id="timeN" min="0" max="30" step="0.01" value="0" aria-label="Time, from noise to image"><span class="ends">image</span><span class="ends" id="tN">t = 999</span></div>
   </div>
   <div class="chart" id="nChart"></div>
+ </div>
  </div>
  <p class="figcap">Demo 3. The weighted average for three training-set sizes, and the number of photos that carry it over time.</p>
  <p class="cap" id="capN" hidden></p>
@@ -313,6 +360,7 @@ footer{margin-top:clamp(48px,8vh,80px)}
   <p class="lead">Current research does not have a settled answer. One hypothesis is that a convolutional network cannot compare whole images. It can only average over what it sees locally (Kamb and Ganguli, 2024).</p>
   <p>We illustrate this idea without a network. The weighted average is computed for each pixel from a small window around it, instead of from the whole image.</p>
  </div>
+ <div class="fig">
  <div class="dial four rise d2" id="pdial" role="group" aria-label="Window size"></div>
  <div class="rows rise d3">
   <div class="rowlab"><b>Sampler output</b><span class="n">12 starting noises, 64×64 photos</span></div>
@@ -321,6 +369,7 @@ footer{margin-top:clamp(48px,8vh,80px)}
   <div class="strip" id="locSrc"></div>
   <div class="rowlab"><b>Nearest training photo</b><span class="n" id="locName"></span></div>
   <div class="strip" id="locNear"></div>
+ </div>
  </div>
  <p class="figcap">Demo 4. Sampler outputs when the weighted average uses the whole image or a small window.</p>
  <div class="prose">
@@ -361,6 +410,7 @@ footer{margin-top:clamp(48px,8vh,80px)}
 <footer>
  <p>Final project for Mathematical Principles of Diffusion Models, Fall 2026.</p>
  <p><a href="notes.html">Method, every number and limits</a> · <a href="https://github.com/ohjoonhee/diffusion-math-demo">Source</a></p>
+ <p>The page style follows the <a href="https://nerfies.github.io/">Nerfies</a> project page.</p>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
