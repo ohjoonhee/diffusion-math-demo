@@ -1,13 +1,13 @@
-"""The map of scene 1: the training photos laid out by UMAP on their SigLIP2 image embeddings.
+"""The map of scene 1: the training photos laid out by UMAP on the embeddings of an image encoder (SigLIP2 on the page).
 
 The encoder only arranges the photos. Every quantity the page reports (the weights, the weighted
 average, copy or not) stays in pixel space and comes from wall_runs.py and copier_runs.py.
 
-  floor         UMAP (cosine distance, fixed seed) of the SigLIP2 embeddings of the NI training photos
+  floor         UMAP (cosine distance, fixed seed) of the encoder's embeddings of the NI training photos
   exact path    at every stop the weight-weighted centre of the dots, with the exact pixel-space weights
                 of the minimizer (a mirror's weight counts for its photo). It ends on one dot when the
                 weights collapse onto one photo.
-  network path  the network's guess at every stop, embedded by SigLIP2 and placed by UMAP's transform.
+  network path  the network's guess at every stop, embedded by the same encoder and placed by UMAP's transform.
                 Early guesses are blurry averages, which the encoder was not trained on; "net_cos" (the
                 cosine to the nearest training photo) is written so the page can mark that part.
 
@@ -16,7 +16,10 @@ Reads DUMP.npz and WALL.json written by `wall_runs.py ... --dump DUMP.npz`, and 
   OUT/assets/floor.bin  the NI positions as uint16 pairs (x, y), each mapped from [-1, 1]
   OUT/emb.npy           the embeddings (not for the page)
 
-Usage: python map_runs.py DATA.npy DUMP.npz WALL.json OUT [--preflight]
+--model takes a transformers name (SigLIP2: the pooled image feature; DINOv2: the CLS token) or "timm:NAME"
+(DINOv3 from timm: the CLS token). Photos go in at 256 px with the encoder's own mean and std.
+
+Usage: python map_runs.py DATA.npy DUMP.npz WALL.json OUT [--preflight] [--model NAME]
 """
 import argparse, json, os, time
 import numpy as np, torch
@@ -32,8 +35,20 @@ dev = "cpu" if a.preflight else "cuda"
 t0 = time.time()
 log = lambda *s: print(*s, "| sec", round(time.time() - t0), flush=True)
 
-from transformers import AutoModel
-model = AutoModel.from_pretrained(a.model).to(dev).eval()
+if a.model.startswith("timm:"):
+    import timm
+    model = timm.create_model(a.model[5:], pretrained=True, num_classes=0).to(dev).eval()
+    MEAN, STD = model.pretrained_cfg["mean"], model.pretrained_cfg["std"]
+    feat = lambda x: model.forward_features(x)[:, 0]                # the CLS token after the last norm
+else:
+    from transformers import AutoModel, AutoImageProcessor
+    model = AutoModel.from_pretrained(a.model).to(dev).eval()
+    pr = AutoImageProcessor.from_pretrained(a.model); MEAN, STD = pr.image_mean, pr.image_std
+
+    def feat(x):
+        f = model.get_image_features(pixel_values=x) if hasattr(model, "get_image_features") else model(pixel_values=x).pooler_output
+        return f if torch.is_tensor(f) else f.pooler_output
+MEAN, STD = (torch.tensor(v, device=dev).view(1, 3, 1, 1) for v in (MEAN, STD))
 d = np.load(a.dump)
 NI, wf, keep, win, pos, x0n, xn = int(d["ni"]), d["wf"], d["keep"], d["win"], d["pos"], d["x0n"], d["xn"]
 raw = np.load(a.data, mmap_mode="r")
@@ -42,14 +57,11 @@ log("dump", wf.shape, x0n.shape, "photos", NI)
 
 
 def embed(u8):
-    """(B, 256, 256, 3) uint8 -> unit vectors. SigLIP2's preprocessing at 256 px is x / 127.5 - 1 (mean 0.5, std 0.5)."""
+    """(B, 256, 256, 3) uint8 -> unit vectors. For SigLIP2 (mean 0.5, std 0.5) the input is x / 127.5 - 1."""
     out = []
     for k in range(0, len(u8), 200):
-        x = torch.from_numpy(np.ascontiguousarray(u8[k:k + 200])).to(dev).permute(0, 3, 1, 2).float() / 127.5 - 1
-        f = model.get_image_features(pixel_values=x)
-        if not torch.is_tensor(f):
-            f = f.pooler_output
-        out.append(torch.nn.functional.normalize(f.float(), dim=-1).cpu())
+        x = (torch.from_numpy(np.ascontiguousarray(u8[k:k + 200])).to(dev).permute(0, 3, 1, 2).float() / 255 - MEAN) / STD
+        out.append(torch.nn.functional.normalize(feat(x).float(), dim=-1).cpu())
     return torch.cat(out).numpy()
 
 
