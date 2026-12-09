@@ -246,6 +246,7 @@ footer a{color:#1c7ed6}
 .more summary:hover{color:#1c7ed6}
 .more[open]{padding-bottom:16px}
 .more>*+*{margin-top:12px}
+.trajembed{width:100%;max-width:1180px;margin:0 auto;flex:none}.trajembed iframe{display:block;width:100%;height:1100px;border:0}
 .more .deq{background:#fff;border:1px solid #ededed;font-size:16px}
 .more b{color:#363636}
 /* Demo 2 in the page's own style: a light panel, a dark pill and a white button, as on the Nerfies page */
@@ -263,6 +264,28 @@ footer a{color:#1c7ed6}
 #s2 .rowlab b{font-size:17px;font-weight:600}
 #s2 .rowlab .n b{font-size:clamp(22px,2.4vw,30px);font-weight:600;letter-spacing:-.01em;margin-right:8px}
 #s2 .t{border-radius:6px;background:#e8e8e8;box-shadow:0 1px 2px rgba(10,10,10,.12)}
+/* Demo 3 in the page's own style, like Demo 2: a light panel, a white chart card and a white round button */
+#sN .fig{color-scheme:light;--bg:#fff;--ink:#363636;--mute:#7a7a7a;--dim:#b5b5b5;--line:#dbdbdb;--panel:#fff;--loss:#d2452a;--net:#1b7d9c;
+ background:#f5f5f5;color:#4a4a4a;box-shadow:none;border-radius:10px;max-width:1040px;padding:clamp(18px,2.6vw,32px)}
+#sN .sz .pic{border-radius:6px}
+#sN .sz .nn{font-weight:600;letter-spacing:-.02em;font-size:clamp(28px,3.2vw,46px)}
+#sN .sz figcaption{font-size:14px}
+#sN .scrub .ends{font-size:14px}
+#sN .round{background:#fff;border:1px solid #dbdbdb;color:#363636}
+#sN .round:hover{background:#fff;color:#363636;border-color:#b5b5b5}
+#sN input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--loss) var(--p,0%),#dbdbdb var(--p,0%))}
+#sN input[type=range]::-moz-range-track{background:#dbdbdb}
+#sN input[type=range]::-webkit-slider-thumb{background:#363636;box-shadow:0 0 0 5px rgba(54,54,54,.1)}
+#sN input[type=range]::-moz-range-thumb{background:#363636}
+#sN .chart{background:#fff;border:1px solid #ededed;border-radius:8px;padding:14px 12px 8px}
+#sN .chart svg line{stroke:#e6e6e6}
+#sN .chart svg #nCur{stroke:#363636}
+#sN .chart svg polyline:nth-of-type(1){stroke:#c79a8e}
+#sN .chart svg polyline:nth-of-type(2){stroke:#d86f52}
+#sN .chart svg polyline:nth-of-type(3){stroke:#c93a1f}
+#sN .chart svg text:nth-of-type(11){fill:#a8786b!important}
+#sN .chart svg text:nth-of-type(12){fill:#c95d40!important}
+#sN .chart svg text:nth-of-type(13){fill:#c93a1f!important}
 </style>
 </head>
 <body>
@@ -338,6 +361,8 @@ footer a{color:#1c7ed6}
  </div>
  </div>
  <p class="figcap">Demo 1. Both predictions over a map of the training photos, with time on the vertical axis.</p>
+ <div class="trajembed"><iframe id="traj3d" src="traj-embed.html" title="All twelve sampling runs in three dimensions" loading="lazy" scrolling="no"></iframe></div>
+ <p class="figcap">Demo 1, all twelve runs. Time runs horizontally, from noise (right) to the training photos (left); the depth and height are the same map of the photos. Orange: the sampler run with the weighted average from the same noise. Blue: the trained network's guess. Click a noise to follow one start; the panel below the plot shows the slice at the chosen time.</p>
  <div class="prose">
   <p>At high noise, the weighted average is a blur of many photos. Then the weights concentrate, and the average moves onto a single training photo. The network's prediction ends somewhere else.</p>
   <div class="res"><p>The number of photos that carry the average, \(N_\text{eff}=\exp(-\sum_i w_i\ln w_i)\), falls from about 24,000 at the start to about two by \(t\approx 760\) of 1,000. At that time the image still looks like noise.</p></div>
@@ -453,5 +478,6 @@ footer a{color:#1c7ed6}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 <script src="demo.js"></script>
+<script>addEventListener('message', (e) => { const f = document.getElementById('traj3d'); if (f && e.source === f.contentWindow && e.data && e.data.demo1h) f.style.height = e.data.demo1h + 'px'; });</script>
 </body>
 </html>
