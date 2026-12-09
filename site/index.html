@@ -241,6 +241,13 @@ main>section.prose,.scene{margin-top:clamp(48px,8vh,76px)}
 footer{background:#fafafa;border-top:0;color:#7a7a7a;padding:44px max(4vw,16px) 56px;font-size:15px;justify-content:center;text-align:center;flex-direction:column;align-items:center;gap:8px}
 footer a{color:#1c7ed6}
 @media(max-width:900px){.prose p{text-align:left}.fig .stage{grid-template-columns:repeat(3,minmax(0,1fr))}.fig{border-radius:8px}.fig.wide{padding-bottom:16px}.fig .hero{background:var(--bg)}}
+.more{background:#fafafa;border:1px solid #ededed;border-radius:6px;padding:0 18px}
+.more summary{cursor:pointer;padding:12px 0;font-weight:600;color:#363636}
+.more summary:hover{color:#1c7ed6}
+.more[open]{padding-bottom:16px}
+.more>*+*{margin-top:12px}
+.more .deq{background:#fff;border:1px solid #ededed;font-size:16px}
+.more b{color:#363636}
 </style>
 </head>
 <body>
@@ -261,8 +268,8 @@ footer a{color:#1c7ed6}
 
 <section class="prose" id="p1">
  <h2><span class="n">1</span>The lecture's setting: a data distribution</h2>
- <p>A noisy image is made from a clean image \(x_0\) by scaling it and adding Gaussian noise: \(x_t=\alpha_t x_0+\sigma_t\varepsilon\). The network is trained to predict the clean image from the noisy one.</p>
- <p>Under the training loss, the best possible prediction is the conditional mean of the clean image:</p>
+ <p>A noisy image is made from a clean image \(x_0\) by scaling it and adding Gaussian noise: \(x_t=\alpha_t x_0+\sigma_t\varepsilon\). The network is trained to undo this. It predicts the noise \(\varepsilon\), which is the same as predicting the clean image, because \(x_0=(x_t-\sigma_t\varepsilon)/\alpha_t\).</p>
+ <p>The training loss is a squared error. Under it, the best possible prediction is the conditional mean of the clean image:</p>
  <div class="deq">\(\displaystyle \hat x_0^\star(x_t)=\mathbb E\,[\,x_0\mid x_t\,],\qquad x_0\sim p_\text{data}\)</div>
  <p>In the lectures, \(p_\text{data}\) is an unknown distribution over all images. The mean cannot be computed, so a network learns it.</p>
 </section>
@@ -272,6 +279,20 @@ footer a{color:#1c7ed6}
  <p>Training has only \(N\) photos \(x_1,\dots,x_N\). The loss is an average over these photos, so \(p_\text{data}\) is replaced by the empirical distribution, which puts probability \(1/N\) on each photo.</p>
  <p>With this distribution, Bayes' rule gives the conditional mean in closed form:</p>
  <div class="deq">\(\displaystyle \hat x_0^\star(x_t)=\sum_{i=1}^{N} w_i\,x_i,\qquad w_i\propto \exp\!\Big(-\frac{\|x_t-\alpha_t x_i\|^2}{2\sigma_t^2}\Big)\)</div>
+ <details class="more">
+  <summary>Derivation: from the loss to the weighted average</summary>
+  <p><b>1. The loss as it is computed.</b> Training draws a photo \(x_i\) from the training set, a time \(t\) and a noise \(\varepsilon\sim\mathcal N(0,I)\), forms \(x_t=\alpha_t x_i+\sigma_t\varepsilon\), and scores the predicted noise:</p>
+  <div class="deq">\(\displaystyle L(\theta)=\mathbb E_{t}\;\frac1N\sum_{i=1}^{N}\;\mathbb E_{\varepsilon}\,\big\|\varepsilon-\varepsilon_\theta(\alpha_t x_i+\sigma_t\varepsilon,\,t)\big\|^2\)</div>
+  <p>So \(x_0\) is drawn from the empirical distribution \(\hat p=\frac1N\sum_i\delta_{x_i}\), not from \(p_\text{data}\). For the DDPM, \(\alpha_t=\sqrt{\bar\alpha_t}\) and \(\sigma_t^2=1-\bar\alpha_t\).</p>
+  <p><b>2. A squared error is minimized by a conditional mean.</b> For every noisy image \(x_t\) and time \(t\) separately, the function that minimizes \(L\) is \(\varepsilon^\star(x_t,t)=\mathbb E[\varepsilon\mid x_t]\). Because \(x_0=(x_t-\sigma_t\varepsilon)/\alpha_t\), this is the same statement as</p>
+  <div class="deq">\(\displaystyle \hat x_0^\star(x_t)=\frac{x_t-\sigma_t\,\varepsilon^\star(x_t,t)}{\alpha_t}=\mathbb E[x_0\mid x_t]\)</div>
+  <p><b>3. Bayes' rule with point masses.</b> Under \(\hat p\), the clean image is one of the \(N\) photos, each with prior probability \(1/N\). Given \(x_0=x_i\), the noisy image is Gaussian: \(p(x_t\mid x_0=x_i)=\mathcal N(x_t;\,\alpha_t x_i,\,\sigma_t^2 I)\). So the posterior probability of photo \(i\) is</p>
+  <div class="deq">\(\displaystyle w_i(x_t)=P(x_0=x_i\mid x_t)=\frac{\frac1N\,\mathcal N(x_t;\alpha_t x_i,\sigma_t^2 I)}{\sum_{j}\frac1N\,\mathcal N(x_t;\alpha_t x_j,\sigma_t^2 I)}=\frac{\exp\!\big(-\|x_t-\alpha_t x_i\|^2/2\sigma_t^2\big)}{\sum_{j}\exp\!\big(-\|x_t-\alpha_t x_j\|^2/2\sigma_t^2\big)}\)</div>
+  <p>The factor \(1/N\) and the Gaussian's normalizing constant are the same for every photo, so they cancel. The weights are positive and sum to one.</p>
+  <p><b>4. The mean of that posterior.</b> \(\mathbb E[x_0\mid x_t]=\sum_i P(x_0=x_i\mid x_t)\,x_i=\sum_i w_i(x_t)\,x_i\), which is the formula above. With \(p_\text{data}\) in place of \(\hat p\), the two sums are integrals over all images, which cannot be computed.</p>
+  <p><b>5. The same object as a score.</b> Noising \(\hat p\) gives a mixture of \(N\) Gaussians, \(\hat p_t(x)=\frac1N\sum_i\mathcal N(x;\alpha_t x_i,\sigma_t^2 I)\). Its score is \(\nabla_x\log\hat p_t(x_t)=\big(\alpha_t\,\hat x_0^\star(x_t)-x_t\big)/\sigma_t^2\), which is Tweedie's formula. So the weighted average gives the exact score of the noised training set.</p>
+  <p><b>6. Counting the photos that carry the average.</b> The demos report the effective number \(N_\text{eff}=\exp\!\big(-\sum_i w_i\ln w_i\big)\). It equals \(N\) when all weights are equal and 1 when one photo has all the weight.</p>
+ </details>
  <p>This is a weighted average of the training photos. A photo's weight is large when the noisy image is close to that photo. At high noise, many photos share the weight. At low noise, the weight concentrates on a few.</p>
  <p>Nothing here is learned. For the DDPM we study, \(N=60{,}000\): the 30,000 training photos and their mirror images.</p>
 </section>
@@ -303,7 +324,7 @@ footer a{color:#1c7ed6}
  <p class="figcap">Demo 1. Both predictions over a map of the training photos, with time on the vertical axis.</p>
  <div class="prose">
   <p>At high noise, the weighted average is a blur of many photos. Then the weights concentrate, and the average moves onto a single training photo. The network's prediction ends somewhere else.</p>
-  <div class="res"><p>The number of photos that carry the average falls from about 24,000 at the start to about two by \(t\approx 760\) of 1,000. At that time the image still looks like noise.</p></div>
+  <div class="res"><p>The number of photos that carry the average, \(N_\text{eff}=\exp(-\sum_i w_i\ln w_i)\), falls from about 24,000 at the start to about two by \(t\approx 760\) of 1,000. At that time the image still looks like noise.</p></div>
  </div>
 </section>
 
