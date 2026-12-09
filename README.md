@@ -2,18 +2,20 @@
 
 Final project for *Mathematical Principles of Diffusion Models* (430.659-006, Fall 2026), an interactive visualization website.
 
-**Live page:** https://ohjoonhee.github.io/diffusion-math-demo/ (the project page) · https://ohjoonhee.github.io/diffusion-math-demo/notes.html (the long form: method, every number, limits, references)
+**Live page:** https://ohjoonhee.github.io/diffusion-math-demo/
 
-The site has two pages. `index.html` reads like a paper's project page: a summary, six numbered steps with the equations, and four live demos between the text (the project was first named *The Omega Axis*; `notes.html` keeps that name). `notes.html` is the earlier long-form page with more measurements (other models reading the same noise, the 3D sheet of sample paths, the start test). Both use the same data.
+The main page, `index.html`, reads like a paper's project page: a summary, six numbered steps with the equations, and three interactive demos between the text. Step 2 has a folded derivation of the weighted average. Step 6 is text only. A second page, [`notes.html`](https://ohjoonhee.github.io/diffusion-math-demo/notes.html), is an earlier long form with more measurements (other models reading the same noise, the 3D sheet of sample paths, the start test). The project page does not link to it, and it keeps the project's first name, *The Omega Axis*. Both pages use the same data.
 
-**The message.** The lectures take every expectation under the data distribution $p_\text{data}$, which nobody can write down. Training takes it under a finite set of photos. With that one substitution the best guess of the clean image, $\mathbb E[x_0\mid x_t]$, becomes a weighted average of the training photos, and a sampler that uses it can only return training photos. The page has four demos:
+In this README, "the project" is the whole page and a "demo" is one of its three interactive figures.
 
-1. **The weighted average on a map.** For a real DDPM and its 30,000 CelebA-HQ training photos (60,000 with mirror images), the exact minimizer of the loss is computed and drawn on a map of the photos, next to the trained network's guess from the same noisy image. The average ends on one photo; the network goes where there is no photo.
-2. **The exact minimizer copies; the network does not.** Both are run to the end from the same starting noise.
-3. **A larger training set does not change the ending.** The same noisy images are read against random training sets of 600, 6,000 and 60,000 photos.
-4. **Why does the network not copy?** This is an open question. The demo illustrates one hypothesis: the same weighted average, computed patch by patch.
+**The message.** The lectures take every expectation under the data distribution $p_\text{data}$, which nobody can write down. Training takes it under a finite set of photos. With that one substitution the best guess of the clean image, $\mathbb E[x_0\mid x_t]$, becomes a weighted average of the training photos, and a sampler that uses it can only return training photos. The project shows this in three demos and ends on an open question:
 
-The sections below were written before the page took this order. Their "Scene 1", "Scene 2", "Scene 3" and "Scene 4" are Demo 1, Demo 3, Demo 2 and Demo 4 of the page.
+1. **Demo 1 (step 3): twelve sampling runs in three dimensions.** For a real DDPM and its 30,000 CelebA-HQ training photos (60,000 with mirror images), the exact minimizer of the loss is computed. The demo draws twelve runs of the sampler with the trained network and twelve runs of the same sampler with the exact minimizer, from the same starting noises, over a map of the photos. Every run with the exact minimizer ends on one training photo. The network's runs end on new faces.
+2. **Demo 2 (step 4): the exact minimizer copies; the network does not.** Both are run to the end from the same starting noise, and each final image is compared with its nearest training photo.
+3. **Demo 3 (step 5): a larger training set does not change the ending.** The same noisy images are read against random training sets of 600, 6,000 and 60,000 photos.
+4. **Step 6: why does the network not copy?** This is an open question. The step has no demo. It summarizes four papers on the question (Gu et al. 2023; Kadkhodaie et al. 2023; Kamb and Ganguli 2024; Niedoba et al. 2024).
+
+An earlier version of the page had a fourth demo in step 6: the weighted average computed from a local window. It was removed from the page. Its script (`local_runs.py`), its data (`site/assets/local.*`) and its measurement (Section 4) are still in the repository.
 
 ## 1. Topic and mathematical background
 
@@ -55,12 +57,13 @@ where both runs of $\omega$ share the start and the kicks. 1 means the same end 
 
 ## 2. How to use the page
 
-### The demo (`index.html`)
+### The project page (`index.html`)
 
-- **Scene 1, the map.** The floor holds the 30,000 training photos as dots. A separate image encoder decides only where each photo sits: SigLIP2 (`google/siglip2-base-patch16-256`) embeds the photos and UMAP (cosine distance, 15 neighbours, seed 0) lays the embeddings out in two dimensions, so photos that look alike sit together. Height above the floor is time $t$. The small faces are the 600 training photos with the most weight for this starting noise, each as bright as its weight $w_i$, which is computed on pixels. The orange pin is the loss's exact answer $\hat x_0^\star$: it stands at the weight-weighted centre of the dots, so it lands exactly on one dot when the weights collapse onto one photo. The blue pin is the trained network's guess from the same noisy image, embedded by the same encoder and placed by UMAP's transform; its path is drawn from the first time its guess is as close to a training photo (encoder cosine) as the least close of the network's final faces, because earlier guesses are blurs. When the paths settle, two lenses show the two end points from above, magnified. The encoder and UMAP carry no part of the result: UMAP is not linear, distances between clusters mean nothing, and copy or not is decided by pixel RMSE in scene 3. **Pause** or drag **noise → image** to stop at any time; **Another start** switches between 12 starting noises; **Map / Wall** switches to the same photos as a grid ordered by weight. The orange number is $N_\text{eff}=\exp(\text{entropy of }w)$, the effective number of photos that carry the average.
-- **Scene 2, a hundred times more photos.** Three tiles show the exact answer for training sets of 600, 6,000 and 60,000 photos at the same time $t$, with the effective number of photos under each. The chart shows the three counts over time with a cursor at the current $t$. The scene plays by itself and moves to the next starting noise after each run; **Pause** and the slider stop it.
-- **Scene 3, one copies, one creates.** Two rows of 12 faces from the same 12 starts: the sampler with the trained network, and the same sampler with the exact answer. Every 1.1 s each face is swapped for its nearest training photo and back. The lower row does not change, because its outputs are training photos. **Pause** stops the swap; press and hold the rows to hold the training photos.
-- **Scene 4, average patch by patch.** Four cards choose the window: the whole image (the loss's exact answer) or a window of 23, 11 or 5 pixels. The rows show the sampler's outputs for 12 starting noises, a map of which training photo each pixel leans on most (one colour per photo), and the nearest training photo of each output. The page cycles through the cards until one is clicked.
+- **Step 2, the derivation.** "Derivation: from the loss to the weighted average" opens six steps: the loss as it is computed, the conditional mean, Bayes' rule with point masses, the mean of the posterior, the link to the score, and the definition of $N_\text{eff}$.
+- **Demo 1 (step 3), twelve runs in 3D.** Time runs horizontally, from noise (right) to the training photos (left). The other two directions are a map of the 30,000 training photos. A separate image encoder decides only where each photo sits on the map: SigLIP2 (`google/siglip2-base-patch16-256`) embeds the photos and UMAP (cosine distance, 15 neighbours, seed 0) lays the embeddings out in two dimensions, so photos that look alike sit together. Every weight $w_i$ is computed on pixels. An orange line is the sampler run with the weighted average $\hat x_0^\star$ in the network's place: each point is the weight-weighted centre of the photos' dots, so the line ends exactly on one dot when the weights collapse onto one photo. A blue line is the trained network's guess from the same starting noise, embedded by the same encoder and placed by UMAP's transform. **Pause** and the **noise → image** slider set the time; **Side view / Down the t axis** moves the camera, and dragging turns the plot; the thumbnails after **Start from noise** choose one of the 12 starts. The panel below the plot shows the slice at the chosen time: the map with each photo as bright as its weight, the effective number of photos $N_\text{eff}=\exp(\text{entropy of }w)$, and the photos with the most weight. The encoder and UMAP carry no part of the result: UMAP is not linear, distances between clusters mean nothing, and copy or not is decided by pixel RMSE in Demo 2.
+- **Demo 2 (step 4), one copies, one creates.** Two rows of 12 faces from the same 12 starts: the sampler with the trained network, and the same sampler with the exact answer. Every 1.1 s each face is swapped for its nearest training photo and back. The lower row does not change, because its outputs are training photos. **Pause** stops the swap; press and hold the rows to hold the training photos.
+- **Demo 3 (step 5), a hundred times more photos.** Three tiles show the exact answer for training sets of 600, 6,000 and 60,000 photos at the same time $t$, with the effective number of photos under each. The chart shows the three counts over time with a cursor at the current $t$. The demo plays by itself and moves to the next starting noise after each run; **Pause** and the slider stop it.
+- **Step 6** is text only.
 
 ### The long form (`notes.html`)
 
@@ -69,7 +72,7 @@ where both runs of $\omega$ share the start and the kicks. 1 means the same end 
 - **Another outcome ω.** 24 thumbnails switch the start $x_T$.
 - **Part one.** The grid shows, for 12 starts, the network's face, its nearest training photo, the output of the sampler with the exact minimizer, and the training photo that this output equals. The chart below compares the three denoisers on the same $x_t$.
 - **Part two.** The same 12 starts read by six readers, and a table of their agreement.
-- **The sheet (Part three).** The same sheet as Scene 4 with more controls: **Width of each point**, **Height** (the state $x_t$ or the guess $\hat x_0$), and **Time slice** with readouts of the order kept and the distance to the exact quantiles before and after sorting.
+- **The sheet (Part three).** A 3D sheet of the sample paths of a toy process, with controls: **Width of each point**, **Height** (the state $x_t$ or the guess $\hat x_0$), and **Time slice** with readouts of the order kept and the distance to the exact quantiles before and after sorting.
 - **A real DDPM.** The same sheet for 40 outcomes of a real model. Hover a line to see the noisy state and the model's guess at that time, and the whole slice as a strip.
 - **Which hypothesis breaks.** Hover the principal-component scatter to see the ODE and SDE faces of one outcome. The table changes one hypothesis of the theorem at a time: the start, the step count.
 
@@ -77,25 +80,28 @@ where both runs of $\omega$ share the start and the kicks. 1 means the same end 
 
 ```
 site/                 the web page (static files, no build step)
-  index.html          the demo: four scenes, layout, styles
-  demo.js             the demo's four scenes (reads copier.json, wall.json, local.json)
+  index.html          the project page: text, equations, layout, styles; Demo 1 is embedded as an iframe
+  demo.js             Demos 2 and 3 (reads copier.json, wall.json); the code of the earlier map demo and of the removed local-window demo is still in the file but is not run
+  traj-embed.html     Demo 1: the 3D view of the twelve runs, as embedded in index.html
+  traj.js             Demo 1: three.js 0.170 scene and the slice panel (reads exact.json, wall.json, floor.bin, copier.json)
   notes.html          the long form: text, layout, styles
   core.js             exact-score engine: Gaussian-mixture denoiser, VP schedule, DDIM-eta step
   omega.js            the toy process X(t, omega), sorting, quantiles, memory metric
-  view3d.js           Sheet3D: the 3D sheet with three.js r128 (lines, sorted envelope, slice, hover)
+  view3d.js           notes.html: Sheet3D, the 3D sheet with three.js r128 (lines, sorted envelope, slice, hover)
   app.js              notes.html: page wiring and 2D charts for the sheet
   copier.js           notes.html: the question at the top, Part one, Part two and the start test (reads copier.json, readers.json, start.json)
   tools/toy_numbers.js  computes every toy number the page quotes -> assets/toy.json
-  assets/             real-model sprites and real.json (made by realmodel/make_assets.py)
+  assets/             real-model sprites and data files (made by the scripts in realmodel/)
 realmodel/
   omega_runs.py       all real-model experiments, one autonomous pipeline -> report.json
   make_assets.py      turns the run into JPEG sprites and real.json for the page
   prep_data.py        decodes the CelebA-HQ 256 parquet copy into one uint8 array
   copier_runs.py      Part one: exact minimizer, Gaussian denoiser and network on 128 outcomes -> copier.json, sprites
-  wall_runs.py        Scenes 1 and 2: the weights of the 600 heaviest photos at 31 times, and the same for random training sets of 600 and 6,000 -> wall.json, sprites; --dump keeps the full weights for map_runs.py
-  map_runs.py         Scene 1: SigLIP2 embeddings of the training photos, their UMAP layout, and the two paths on it -> wall.json (map), floor.bin; --model takes another encoder
+  wall_runs.py        Demos 1 and 3: the weights of the 600 heaviest photos at 31 times, and the same for random training sets of 600 and 6,000 -> wall.json, sprites; --dump keeps the full weights for map_runs.py
+  map_runs.py         Demo 1: SigLIP2 embeddings of the training photos, their UMAP layout, and the network's guesses placed on it -> wall.json (map), floor.bin; --model takes another encoder
+  exact_runs.py       Demo 1: the exact minimizer's own sampling runs from the same 12 starts, as paths on the map -> exact.json, sprites
   map_compare.py      compares maps made with different encoders -> compare.json, one picture of each floor
-  local_runs.py       Scene 4: the weighted average with a local window, on 64x64 photos -> local.json, sprites
+  local_runs.py       the removed local-window demo: the weighted average with a local window, on 64x64 photos -> local.json, sprites
   readers_runs.py     Part two: the same starts through NCSN++ (VE), NCSN++ FFHQ and the church DDPM
   make_readers_assets.py  agreement between readers -> readers.json
   start_test.py       the start and step-count controls for the law of eta = 0 and eta = 1
@@ -129,12 +135,13 @@ python realmodel/prep_data.py data/celebahq256 data/celebahq256_u8.npy
 python realmodel/copier_runs.py data/celebahq256_u8.npy outputs/copier            # 14 minutes; add --preflight for the CPU check
 python realmodel/wall_runs.py data/celebahq256_u8.npy outputs/wall --dump outputs/wall/dump.npz   # 1 minute; same seeds and run as copier_runs.py
 python realmodel/map_runs.py data/celebahq256_u8.npy outputs/wall/dump.npz outputs/wall/wall.json outputs/map   # 3 minutes; needs transformers and umap-learn; add --preflight for the CPU check
-python realmodel/local_runs.py data/celebahq256_u8.npy outputs/local --n 12       # add --preflight for the CPU check
+python realmodel/exact_runs.py data/celebahq256_u8.npy outputs/map/assets/floor.bin outputs/exact   # under 1 minute; add --preflight for the CPU check
+python realmodel/local_runs.py data/celebahq256_u8.npy outputs/local --n 12       # not shown on the page; add --preflight for the CPU check
 for w in ve ve_ffhq church; do python realmodel/readers_runs.py outputs/readers --which $w --ve_norm rho --tag _$w; done
 python realmodel/make_readers_assets.py outputs/copier outputs/readers site/assets/readers.json
 python realmodel/start_test.py data/celebahq256_u8.npy outputs/start-test
 python realmodel/make_start_assets.py outputs/start-test site/assets/start.json data/celebahq256_u8.npy
-cp outputs/copier/copier.json outputs/copier/assets/*.jpg outputs/readers/reader_*.jpg outputs/wall/wall.json outputs/wall/assets/*.jpg outputs/local/local.* outputs/local/local_src.png site/assets/
+cp outputs/copier/copier.json outputs/copier/assets/*.jpg outputs/readers/reader_*.jpg outputs/wall/assets/*.jpg outputs/map/wall.json outputs/map/assets/floor.bin outputs/exact/exact.json outputs/exact/assets/*.jpg outputs/local/local.* outputs/local/local_src.png site/assets/
 # toy numbers and the page
 node site/tools/toy_numbers.js
 cd site && python3 -m http.server 8000                                # open http://localhost:8000
@@ -148,11 +155,13 @@ Python packages: `torch`, `diffusers`, `accelerate`, `numpy`, `pillow`, `pyarrow
 
 **A hundred times more photos do not change the ending (real).** For 12 starts, the noisy images of the network's run are read against random training sets of 600 and 6,000 candidates (photos with their mirror images) and against all 60,000. Early in the run the effective number of photos scales with the size of the set: at $t=999$ it is 260, 2,179 and 22,429 for the first start. The time at which fewer than two photos carry the average does not: its median is $t=794$, $784$ and $769$, so a hundred times more photos move it by 25 of 1,000 steps, and in 6 of the 12 starts the largest set ends sooner than the smallest. Before this run we predicted a shift of about 50 steps per tenfold step, from the assumption that the count scales with the set at all times; the run refutes that assumption near the end. More photos also give a closer photo, and a closer photo wins faster.
 
-**On a map by visual similarity, the photos that carry the average are scattered, and the two answers end in different places (real; the layout is an illustration).** `map_runs.py` lays the 30,000 photos out with SigLIP2 and UMAP and keeps every weight in pixel space. (1) In all 12 starts the weighted centre of the dots ends exactly on one photo's dot (distance 0.0000 in map units, where the map is 2 units wide). (2) While about 100 photos still carry the average ($N_\text{eff}$ between 30 and 300), those photos are not neighbours on the map: their weighted spread is 0.42 to 1.06 of the spread of the whole training set (median 0.78 over 46 time stops in 12 starts). Nearness in pixels, which sets the weights, is not nearness to the encoder. (3) The network's final face is placed 0.0009 to 0.0124 map units from the nearest dot (median 0.0018; training photos are a median 0.0017 from their nearest neighbour), and 0.06 to 1.46 units from the photo the average ends on (median 0.16). By the encoder's cosine, the network's final faces are 0.80 to 0.89 similar to their nearest training photo (median 0.86), less than training photos are to their nearest other photo (median 0.93; 10th percentile 0.89). Limits: one encoder, one UMAP seed, 12 starts; positions of blurry early guesses are unreliable; the map is a drawing aid and no claim on the page rests on it.
+**On a map by visual similarity, the photos that carry the average are scattered, and the two answers end in different places (real; the layout is an illustration).** `map_runs.py` lays the 30,000 photos out with SigLIP2 and UMAP and keeps every weight in pixel space. The numbers in this paragraph are for the weighted average evaluated on the network's noisy images (`wall_runs.py`), as the earlier map demo drew it. (1) In all 12 starts the weighted centre of the dots ends exactly on one photo's dot (distance 0.0000 in map units, where the map is 2 units wide). (2) While about 100 photos still carry the average ($N_\text{eff}$ between 30 and 300), those photos are not neighbours on the map: their weighted spread is 0.42 to 1.06 of the spread of the whole training set (median 0.78 over 46 time stops in 12 starts). Nearness in pixels, which sets the weights, is not nearness to the encoder. (3) The network's final face is placed 0.0009 to 0.0124 map units from the nearest dot (median 0.0018; training photos are a median 0.0017 from their nearest neighbour), and 0.06 to 1.46 units from the photo the average ends on (median 0.16). By the encoder's cosine, the network's final faces are 0.80 to 0.89 similar to their nearest training photo (median 0.86), less than training photos are to their nearest other photo (median 0.93; 10th percentile 0.89). Limits: one encoder, one UMAP seed, 12 starts; positions of blurry early guesses are unreliable; the map is a drawing aid and no claim on the page rests on it.
+
+**In its own run the exact minimizer also ends on one dot (real; Demo 1).** Demo 1 draws the sampler run with the exact minimizer in the network's place (`exact_runs.py`; the same 12 starts, $\eta=0$, 100 steps). In 12 of 12 starts the weighted centre ends on the dot of one training photo (distance 0.0000 in map units), $N_\text{eff}$ ends at 1.0, and the final image equals that photo or its mirror image (RMSE 0.000000 at 256×256; in 5 of the 12 starts it is the mirror image).
 
 **The map does not depend much on the encoder (SigLIP2, DINOv3, DINOv2).** `map_runs.py --model` was run again with DINOv3 ViT-B/16 (`timm:vit_base_patch16_dinov3.lvd1689m`, CLS token) and DINOv2 ViT-B/14 with registers (`facebook/dinov2-with-registers-base`, CLS token), with the same photos at 256 px, the same UMAP settings and the same pixel-space weights; `map_compare.py` compares the runs. All three maps have the same shape: two large islands with a wide gap. In all three the weighted centre ends exactly on one photo's dot in 12 of 12 starts. The spread of the photos that carry the average when $N_\text{eff}$ is near 100 has a median of 0.81 (SigLIP2), 0.75 (DINOv3) and 0.79 (DINOv2) of the whole set's spread; DINOv3 is lower than SigLIP2 in 7 of 12 starts. The weighted percentile of those photos' nearness to the photo the average ends on (0.5 is chance) is 0.65, 0.69 and 0.66 in the encoder and 0.62, 0.62 and 0.63 on the map. The network's final faces are less close to their nearest training photo than training photos are to each other in every encoder (median cosine 0.86 against 0.93, 0.67 against 0.78, 0.77 against 0.86). The training photo nearest to a network face is a different photo in every pair of encoders for all 12 faces, which is one more reason the page keeps the copy test in pixels. With DINOv3 the network's blurry early guesses are further from the photos, so its path is drawn later (from $t=739$ in one start, against $t=899$ at the latest with SigLIP2). The page keeps SigLIP2. Limits: 12 starts, one UMAP seed per encoder, and the differences between encoders are smaller than the differences between starts.
 
-**A local window stops the copying (illustration, 64×64).** Scene 4 runs the same sampler with the weighted average computed per pixel from a window around it (`local_runs.py`; 12 starts, 50 steps, 60,000 candidates at 64×64). With the whole image as the window, 12 of 12 outputs are training photos (RMSE at most 0.001) and every pixel leans on one photo. With a window of 23, 11 and 5 pixels, 0 of 12 are copies: the nearest training photo is 0.37, 0.40 and 0.42 away at the median (two training photos are 0.34 apart on the same measure), and a face draws on about 175, 700 and 2,200 photos. The outputs are rough collages, not good faces. This is a simplified form of the local score machine of Kamb and Ganguli (2024, arXiv 2412.20292): one window size for all times, and no translation equivariance. It illustrates one hypothesis for why a network does not copy; it is not a measurement on the DDPM, and the question is open.
+**A local window stops the copying (illustration, 64×64; no longer shown on the page).** `local_runs.py` runs the same sampler with the weighted average computed per pixel from a window around it (`local_runs.py`; 12 starts, 50 steps, 60,000 candidates at 64×64). With the whole image as the window, 12 of 12 outputs are training photos (RMSE at most 0.001) and every pixel leans on one photo. With a window of 23, 11 and 5 pixels, 0 of 12 are copies: the nearest training photo is 0.37, 0.40 and 0.42 away at the median (two training photos are 0.34 apart on the same measure), and a face draws on about 175, 700 and 2,200 photos. The outputs are rough collages, not good faces. This is a simplified form of the local score machine of Kamb and Ganguli (2024, arXiv 2412.20292): one window size for all times, and no translation equivariance. It illustrates one hypothesis for why a network does not copy; it is not a measurement on the DDPM, and the question is open. Step 6 of the page now treats the question in text.
 
 **A sampler with the exact minimizer returns training photos; the network does not (real).** With $\hat x_0^\star$ in the network's place, 128 of 128 runs end on a training photo (64×64 RMSE at most 0.0012). The network's face is 0.36 from its nearest training photo at the median and never closer than 0.24; a training photo is 0.34 from its nearest other photo, and a random photo is 0.70 away. So the network's faces stand among the photos as one more photo would.
 
@@ -188,6 +197,7 @@ Toy numbers come from `site/tools/toy_numbers.js` (2,000 outcomes, 240 steps; wr
 
 ## 5. Limitations
 
+- Demo 1 shows 12 starts on one map (one encoder, one UMAP seed). The map is a drawing aid, and no number on the page is measured on it.
 - The exact minimizer uses a Hub copy of CelebA-HQ at 256×256. Its resizing can differ from the copy that the model was trained on; this matters only at low noise, long after the collapse.
 - Part one uses 128 outcomes and one sampler ($\eta=0$, 100 steps). The exact minimizer is evaluated on the network's trajectory, not on draws of $p_t$.
 - "Does not copy" is measured as pixel RMSE at 64×64 to the nearest of 60,000 candidates, not with a perceptual or identity metric.
@@ -210,6 +220,8 @@ Toy numbers come from `site/tools/toy_numbers.js` (2,000 outcomes, 240 steps; wr
 - G. Biroli, T. Bonnaire, V. de Bortoli, M. Mézard (2024). Dynamical regimes of diffusion models. *Nature Communications* 15, 9957. arXiv:2402.18491.
 - M. Kamb, S. Ganguli (2024). An analytic theory of creativity in convolutional diffusion models. arXiv:2412.20292.
 - M. Niedoba, B. Zwartsenberg, K. Murphy, F. Wood (2024). Towards a mechanistic explanation of diffusion model generalization. arXiv:2411.19339.
+- Z. Kadkhodaie, F. Guth, E. P. Simoncelli, S. Mallat (2023). Generalization in diffusion models arises from geometry-adaptive harmonic representations. arXiv:2310.02557.
+- X. Gu, C. Du, T. Pang, C. Li, M. Lin, Y. Wang (2023). On memorization in diffusion models. arXiv:2310.02664.
 - H. Zhang, J. Zhou, Y. Lu, M. Guo, P. Wang, L. Shen, Q. Qu (2023). The emergence of reproducibility and generalizability in diffusion models. arXiv:2310.05264.
 - B. Wang, J. J. Vastola (2023). The hidden linear structure in score-based models and its application. arXiv:2311.10892.
-- three.js r128 and KaTeX 0.16.9, loaded from cdnjs.
+- three.js 0.170 (Demo 1, from jsDelivr), three.js r128 (`notes.html`, from cdnjs) and KaTeX 0.16.9 (from cdnjs).
