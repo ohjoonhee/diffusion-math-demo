@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo 1 · Diffusion Math Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* One experiment, in three dimensions: time runs right to left, from noise to the training photos.
+   Orange is the loss's exact answer, blue is the trained network, as on the rest of the site. */
+:root{color-scheme:dark;--bg:#070606;--ink:#f3eee4;--mute:#9a9388;--dim:#5f5a52;--line:#2a2723;--panel:#100e0d;--loss:#ff6b47;--net:#62c7e3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+.loss{color:var(--loss)}.net{color:var(--net)}
+.bar-top{position:absolute;inset:0 0 auto 0;display:flex;justify-content:space-between;gap:16px;padding:16px max(3vw,16px);font-size:14px;color:var(--mute);z-index:5;pointer-events:none}
+.bar-top a{pointer-events:auto;text-decoration:none;border-bottom:1px solid var(--dim);padding-bottom:1px}
+.bar-top a:hover{color:var(--ink);border-color:var(--ink)}
+
+/* ---------- the 3D view ---------- */
+#view{position:relative;height:min(78svh,860px);min-height:520px;background:radial-gradient(120% 90% at 70% 40%,#15110e 0%,#070606 62%);overflow:hidden}
+#gl{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#gl:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{font-size:12.5px;color:var(--mute);white-space:nowrap;letter-spacing:.02em;text-shadow:0 1px 6px #000}
+.lab.big{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#cfc8bb}
+.lab.tick{font-size:11.5px;color:#7d766b;font-variant-numeric:tabular-nums}
+.lab.now{font-size:13px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;background:rgba(7,6,6,.7);padding:2px 7px;border-radius:4px}
+.lab.end{font-size:12px;font-weight:600;background:rgba(7,6,6,.72);padding:2px 7px;border-radius:4px}
+.lab.end.loss{color:var(--loss)}.lab.end.net{color:var(--net)}
+.title{position:absolute;left:max(3vw,16px);top:clamp(52px,8vh,84px);width:min(36vw,520px);display:flex;flex-direction:column;gap:14px;z-index:3;pointer-events:none}
+.kick{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+h1{margin:0;font-weight:800;letter-spacing:-.035em;line-height:.98;font-size:clamp(34px,4.3vw,68px);text-wrap:balance}
+.lead{font-size:clamp(15px,1.25vw,18px);color:#cfc8bb;max-width:44ch;text-wrap:pretty;margin:0}
+.lead b{color:var(--ink);font-weight:600}
+.legend{display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:#cfc8bb}
+.legend i{display:inline-block;width:26px;height:3px;border-radius:2px;vertical-align:middle;margin-right:8px}
+.fade{position:absolute;inset:auto 0 0 0;height:90px;background:linear-gradient(0deg,var(--bg),transparent);pointer-events:none}
+.fadeL{position:absolute;inset:0 auto 0 0;width:min(44vw,640px);background:linear-gradient(90deg,rgba(7,6,6,.88) 0%,rgba(7,6,6,.6) 55%,transparent);pointer-events:none}
+
+/* ---------- controls ---------- */
+.ctl{position:relative;z-index:4;margin:-64px max(3vw,16px) 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(12px,2vw,28px);align-items:center;padding:12px 16px;border-radius:10px;background:rgba(16,14,13,.82);backdrop-filter:blur(10px);box-shadow:0 0 0 1px var(--line),0 20px 60px -20px #000}
+.scrub{display:flex;align-items:center;gap:12px}
+.round{width:42px;height:42px;border-radius:50%;border:1px solid var(--dim);background:#1b1816;display:grid;place-items:center;font-size:14px;flex:none}
+.round:hover{border-color:var(--ink)}
+.ends{font-size:12.5px;color:var(--mute);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#3a3530,#7a7166)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#3a3530,#7a7166)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--ink);margin-top:-7px;box-shadow:0 0 0 4px rgba(243,238,228,.15)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:0}
+.tnow{font-variant-numeric:tabular-nums;font-weight:700;min-width:72px;text-align:right;font-size:15px}
+.seg{display:inline-flex;border:1px solid var(--dim);border-radius:999px;overflow:hidden;flex:none}
+.seg button{border:0;background:transparent;padding:8px 14px;font-size:13.5px;color:var(--mute);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:#0b0a09;font-weight:600}
+.starts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;grid-column:1/-1}
+.starts>span{font-size:12.5px;color:var(--mute);margin-right:6px}
+.starts button{width:30px;height:30px;border-radius:5px;border:0;padding:0;background-size:cover;box-shadow:0 0 0 1px var(--dim);opacity:.6;transition:opacity .2s,transform .2s,box-shadow .2s}
+.starts button:hover{opacity:1;transform:translateY(-2px)}
+.starts button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px var(--ink),0 0 18px rgba(243,238,228,.35)}
+.starts .hint{margin-left:auto;font-size:12.5px;color:var(--mute)}
+
+/* ---------- the slice ---------- */
+.slice{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(18px,2.6vw,40px);padding:clamp(28px,5vh,56px) max(3vw,16px) 24px;align-items:start}
+.panel{position:relative;border-radius:10px;background:var(--panel);box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.panel h3{margin:0;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);padding:14px 16px 0}
+#map{display:block;width:100%}
+.side{display:flex;flex-direction:column;gap:18px}
+.count{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#nBig{font-size:clamp(46px,5.4vw,84px);font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--loss);font-variant-numeric:tabular-nums}
+.count .u{font-size:15px;color:#cfc8bb;line-height:1.35;max-width:36ch}
+.count .u b{color:var(--ink);font-weight:600;display:block}
+.top{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.top .c{display:flex;flex-direction:column;gap:4px}
+.top .im{aspect-ratio:1;border-radius:4px;background-repeat:no-repeat;box-shadow:0 0 0 1px var(--line);transition:opacity .25s}
+.top .bar{height:4px;border-radius:2px;background:#2a2622;overflow:hidden}
+.top .bar i{display:block;height:100%;background:var(--loss);border-radius:2px}
+.top .pc{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums;text-align:center}
+.eqrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.eqrow figure{margin:0}
+.eqrow canvas{display:block;width:100%;aspect-ratio:1;border-radius:6px;background:#000}
+.eqrow .is-loss canvas{box-shadow:0 0 0 2px var(--loss),0 14px 44px -16px rgba(255,107,71,.5)}
+.eqrow .is-net canvas{box-shadow:0 0 0 2px var(--net),0 14px 44px -16px rgba(98,199,227,.45)}
+.eqrow .is-x canvas{box-shadow:0 0 0 1px var(--dim)}
+.eqrow figcaption{margin-top:8px;font-size:12.5px;line-height:1.3;color:var(--mute)}
+.eqrow figcaption b{display:block;font-size:13.5px;font-weight:600;color:var(--ink)}
+.eqrow .is-loss b{color:var(--loss)}.eqrow .is-net b{color:var(--net)}
+.verdict{font-size:14px;color:#cfc8bb;line-height:1.45;padding:12px 14px;border-radius:8px;background:#151210;box-shadow:inset 3px 0 0 var(--dim)}
+.verdict b{color:var(--ink)}
+.eq{color:var(--mute);font-size:14px;overflow-x:auto;overflow-y:hidden}
+.eq .katex{color:#d8d1c4}
+.notes{padding:4px max(3vw,16px) 60px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,36px);font-size:13px;color:var(--mute);line-height:1.5;max-width:1500px}
+.notes b{color:#cfc8bb;font-weight:600;display:block;margin-bottom:2px}
+#err{position:absolute;inset:auto 16px 90px 16px;color:var(--loss);font-size:14px;z-index:6}
+@media (max-width:900px){
+ .title{position:relative;left:auto;top:auto;width:auto;padding:64px 16px 0}
+ #view{height:auto;min-height:0;display:flex;flex-direction:column}
+ #stage3{position:relative;height:62svh}
+ .fadeL{display:none}
+ .ctl{margin:-30px 10px 0;grid-template-columns:1fr}
+ .slice{grid-template-columns:1fr}
+ .notes{grid-template-columns:1fr}
+ .top{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (min-width:901px){#stage3{position:absolute;inset:0}}
+
+/* ---------- light version, embedded in the project page (index.html) ---------- */
+body.light{--bg:#fff;--ink:#363636;--mute:#7a7a7a;--dim:#b5b5b5;--line:#dbdbdb;--panel:#fafafa;--loss:#d2452a;--net:#1b7d9c;color-scheme:light;background:#fff;color:#4a4a4a;font:15px/1.5 "Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body.light #view{height:560px;min-height:0;background:#fff;border:1px solid #ededed;border-radius:6px}
+body.light #stage3{position:absolute;inset:0;height:auto}
+body.light .lab{color:#7a7a7a;text-shadow:none}
+body.light .lab.big{color:#4a4a4a}
+body.light .lab.tick{color:#7a7a7a}
+body.light .lab.now,body.light .lab.end{background:rgba(255,255,255,.9);color:#363636;box-shadow:0 0 0 1px #dbdbdb}
+body.light .lab.end.loss{color:#d2452a}body.light .lab.end.net{color:#1b7d9c}
+body.light .ctl{margin:10px 0 0;background:#fafafa;backdrop-filter:none;box-shadow:0 0 0 1px #ededed;border-radius:6px}
+body.light .round{background:#fff;border-color:#b5b5b5;color:#363636}
+body.light input[type=range]::-webkit-slider-runnable-track{background:#dbdbdb}
+body.light input[type=range]::-moz-range-track{background:#dbdbdb}
+body.light input[type=range]::-webkit-slider-thumb{background:#363636;box-shadow:none}
+body.light .seg button[aria-pressed=true]{background:#363636;color:#fff}
+body.light .starts button{box-shadow:0 0 0 1px #b5b5b5}
+body.light .starts button[aria-pressed=true]{box-shadow:0 0 0 2px #363636}
+body.light .slice{padding:18px 0 4px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+body.light .panel{background:#fff;box-shadow:0 0 0 1px #ededed;border-radius:6px}
+body.light .panel h3{color:#7a7a7a}
+body.light #nBig{color:#d2452a}
+body.light .count .u{color:#4a4a4a}body.light .count .u b{color:#363636}
+body.light .top .im{box-shadow:0 0 0 1px #ededed}body.light .top .bar{background:#ededed}body.light .top .bar i{background:#d2452a}
+body.light .verdict{background:#fafafa;color:#4a4a4a;box-shadow:inset 4px 0 0 #dbdbdb;border-radius:0 6px 6px 0}
+body.light .verdict b{color:#363636}
+@media (max-width:900px){body.light .slice{grid-template-columns:1fr}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body class="light">
+
+<section id="view" aria-label="Twelve sampling runs in three dimensions">
+ <div id="stage3">
+  <canvas id="gl" role="img" aria-label="A 3D plot. Time runs from noise on the right to the 30,000 training photos on the left. Twelve blue lines are the trained network's runs and twelve orange lines are the runs of the exact minimizer of the training loss, each from the same starting noise. Every orange line ends on a training photo; the blue lines end between photos."></canvas>
+  <div id="labels"></div>
+ </div>
+ <div id="err" hidden></div>
+</section>
+
+<div class="ctl">
+ <button class="round" id="play" aria-label="Pause">❚❚</button>
+ <div class="scrub"><span class="ends">noise</span><input type="range" id="time" min="0" max="30" step="0.01" value="0" aria-label="Time, from noise to image"><span class="ends">image</span><span class="tnow" id="tNow">t = 999</span></div>
+ <div class="seg" role="group" aria-label="Camera"><button data-cam="side" aria-pressed="true">Side view</button><button data-cam="down" aria-pressed="false">Down the t axis</button></div>
+ <div class="starts" id="starts"><span>Start from noise</span><span class="hint">Drag to turn</span></div>
+</div>
+
+<section class="slice" aria-label="The slice at the chosen time">
+ <div class="panel">
+  <h3 id="mapHead">The slice at t = 999, projected to the map</h3>
+  <canvas id="map" role="img" aria-label="The map of the 30,000 training photos at the chosen time, each photo of the exact minimizer's weighted average drawn as bright as its weight, with the orange and blue paths up to that time."></canvas>
+ </div>
+ <div class="side">
+  <div class="count"><span id="nBig">–</span><span class="u"><b><span id="nWord">photos carry</span> the loss's answer</b><span id="nNote">effective count \(N_\text{eff}=e^{H(w)}\) of the weights over 30,000 photos and their mirrors</span></span></div>
+  <div class="top" id="top" aria-label="The heaviest photos in the weighted average"></div>
+  <p class="verdict" id="verdict"></p>
+ </div>
+</section>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script type="module" src="traj.js"></script>
+</body>
+</html>
