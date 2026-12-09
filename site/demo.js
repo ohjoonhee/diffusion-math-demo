@@ -312,7 +312,7 @@
     setInterval(() => { if (!touched && seen.sL) pick((cur + 1) % order.length); }, 3200);
   }
 
-  const fail = (el, e) => { console.error(e); $(el).insertAdjacentHTML('beforeend', ' <b style="color:#ffb4a3">The real-model data could not be loaded here.</b>'); };
+  const fail = (el, e) => { console.error(e); };
   const pC = json('assets/copier.json');
   if ($('#wall')) Promise.all([pC, json('assets/wall.json?v=3')]).then(([C, W]) => vote(C, W)).catch((e) => fail('#s1 .lead', e));
   pC.then(blink).catch((e) => fail('#s2 .lead', e));
