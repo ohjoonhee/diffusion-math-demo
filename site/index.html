@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Diffusion Loss on a Finite Training Set</title>
-<meta name="description" content="A project on diffusion models, with four interactive demos. The lectures assume a data distribution; training has a finite set of photos. For a real DDPM trained on faces, the project computes the exact minimizer of the training loss, shows that it returns training photos, and compares it with the trained network.">
+<meta name="description" content="A project on diffusion models, with three interactive demos. The lectures assume a data distribution; training has a finite set of photos. For a real DDPM trained on faces, the project computes the exact minimizer of the training loss, shows that it returns training photos, and compares it with the trained network.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap">
@@ -286,6 +286,9 @@ footer a{color:#1c7ed6}
 #sN .chart svg text:nth-of-type(11){fill:#a8786b!important}
 #sN .chart svg text:nth-of-type(12){fill:#c95d40!important}
 #sN .chart svg text:nth-of-type(13){fill:#c93a1f!important}
+.lit{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:10px}
+.lit li{line-height:1.6}
+.lit b{color:#363636}
 </style>
 </head>
 <body>
@@ -302,7 +305,7 @@ footer a{color:#1c7ed6}
  <p>The lectures derive diffusion models for a data distribution \(p_\text{data}\). In practice, the loss is computed on a finite set of training photos. This project asks what the loss asks for in that case.</p>
  <p>The answer has a closed form: the exact minimizer of the loss is a weighted average of the training photos. We compute it for a real DDPM and its 30,000 CelebA-HQ training photos, and compare it with the trained network.</p>
  <p>The <b class="loss">exact minimizer</b> returns training photos. The <b class="net">trained network</b> does not. Why the network's departure from the minimizer gives good new faces is an open question.</p>
- <p>The project has six steps. Steps 3 to 6 each contain one interactive demo, numbered Demo 1 to Demo 4.</p>
+ <p>The project has six steps. Steps 3 to 5 each contain one interactive demo, numbered Demo 1 to Demo 3. Step 6 is text only.</p>
 </section>
 
 <section class="prose" id="p1">
@@ -396,28 +399,16 @@ footer a{color:#1c7ed6}
  </div>
 </section>
 
-<section class="scene" id="sL">
- <div class="prose">
-  <h2><span class="n">6</span>Why does the network not copy? An open question</h2>
-  <p class="lead">Current research does not have a settled answer. One hypothesis is that a convolutional network cannot compare whole images. It can only average over what it sees locally (Kamb and Ganguli, 2024).</p>
-  <p>We illustrate this idea without a network. The weighted average is computed for each pixel from a small window around it, instead of from the whole image.</p>
- </div>
- <div class="fig">
- <div class="dial four rise d2" id="pdial" role="group" aria-label="Window size"></div>
- <div class="rows rise d3">
-  <div class="rowlab"><b>Sampler output</b><span class="n">12 starting noises, 64×64 photos</span></div>
-  <div class="strip" id="locOut"></div>
-  <div class="rowlab"><b>Which photo each pixel leans on most</b><span class="n">one colour per training photo</span></div>
-  <div class="strip" id="locSrc"></div>
-  <div class="rowlab"><b>Nearest training photo</b><span class="n" id="locName"></span></div>
-  <div class="strip" id="locNear"></div>
- </div>
- </div>
- <p class="figcap">Demo 4. Sampler outputs when the weighted average uses the whole image or a small window.</p>
- <div class="prose">
-  <div class="res"><p>With the whole image, 12 of 12 outputs are training photos. With a window of 23, 11 or 5 pixels, 0 of 12 are.</p></div>
-  <p>The outputs with a small window are rough collages, not good faces. This demo shows that a local average stops the copying. It does not explain why the network's faces are good.</p>
- </div>
+<section class="prose" id="sL">
+ <h2><span class="n">6</span>Why does the network not copy? An open question</h2>
+ <p class="lead">The trained network does not reach the minimizer of its own loss. It is not obvious that the network's error leads to useful results, and the reason why is still an open question.</p>
+ <p>Prior work gives parts of an answer:</p>
+ <ul class="lit">
+  <li><b>A network can copy.</b> When the training set is small for the size of the network, a trained diffusion model reproduces its training images. New images appear as the training set grows (Gu et al., 2023; Kadkhodaie et al., 2023).</li>
+  <li><b>The error is not random.</b> Two networks trained on separate sets of images generate nearly the same image from the same noise, when each set is large enough. So the error comes from what the architecture prefers to learn, its inductive bias, and not from the particular photos (Kadkhodaie et al., 2023).</li>
+  <li><b>One candidate bias is locality.</b> A convolutional network cannot compare whole images. Kamb and Ganguli (2024) derive the best denoiser under two constraints, locality and translation equivariance. It builds new images from local patches of different training images, and it predicts the outputs of trained convolutional networks closely, without any training. Niedoba et al. (2024) find, in a similar way, that a patch-based version of the weighted average approximates the trained network's denoiser.</li>
+ </ul>
+ <p>These results describe the form of the network's error. They do not yet explain in full why this error gives realistic new images.</p>
 </section>
 
 <section class="prose" id="take">
@@ -457,7 +448,7 @@ footer a{color:#1c7ed6}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-<script src="demo.js?v=2"></script>
+<script src="demo.js?v=3"></script>
 <script>addEventListener('message', (e) => { const f = document.getElementById('traj3d'); if (f && e.source === f.contentWindow && e.data && e.data.demo1h) f.style.height = e.data.demo1h + 'px'; });</script>
 </body>
 </html>

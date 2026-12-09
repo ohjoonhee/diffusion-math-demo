@@ -317,5 +317,5 @@
   if ($('#wall')) Promise.all([pC, json('assets/wall.json?v=3')]).then(([C, W]) => vote(C, W)).catch((e) => fail('#s1 .lead', e));
   pC.then(blink).catch((e) => fail('#s2 .lead', e));
   Promise.all([pC, json('assets/wall.json?v=3')]).then(([C, W]) => sizes(C, W)).catch((e) => fail('#sN .lead', e));
-  json('assets/local.json').then(local).catch((e) => fail('#sL .lead', e));
+  if ($('#pdial')) json('assets/local.json').then(local).catch((e) => fail('#sL .lead', e));
 })();
