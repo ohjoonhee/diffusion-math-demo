@@ -239,7 +239,7 @@
       cur = q; const j = order[q], R = Lc.runs[j];
       press($$('#pdial button'), $$('#pdial button')[q]);
       $$('#sL i.r').forEach((el) => el.classList.toggle('on', el.classList.contains(`r-p${j}`)));
-      $('#locName').textContent = `${name(P[j])}: each face draws on ${int(med(R.n_source_photos))} photos at the median, and its nearest training photo is ${f2(med(R.rmse_to_nearest_photo))} away. Two training photos are ${f2(Lc.photo_rmse_to_nearest_other_photo_median)} apart.`;
+      $('#locName').textContent = `${name(P[j])}: each face draws on ${int(med(R.n_source_photos))} ${med(R.n_source_photos) === 1 ? 'photo' : 'photos'} at the median, and its nearest training photo is ${f2(med(R.rmse_to_nearest_photo))} away. Two training photos are ${f2(Lc.photo_rmse_to_nearest_other_photo_median)} apart.`;
     };
     $$('#pdial button').forEach((b, q) => b.addEventListener('click', () => { touched = true; pick(q); }));
     pick(0);
