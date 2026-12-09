@@ -1,4 +1,4 @@
-// The demo page: the weighted average on a map of photos (scene 1), smaller training sets (2),
+// The demo page: the weighted average on a map of the training photos, laid out by SigLIP2 + UMAP (scene 1), smaller training sets (2),
 // copy against create (3), the average made local (4).
 // Data: assets/copier.json, wall.json and local.json, written by realmodel/*.py from the real runs.
 (() => {
@@ -45,42 +45,108 @@
       if (el._k !== k0 || el._s !== src) { bg(A, src, cols, rows, k0, row); bg(B, src, cols, rows, k1, row); el._k = k0; el._s = src; }
       B.style.opacity = f.toFixed(3);
     };
-    // the map: every photo at its place in the plane through the mean photo, the photo the average ends on, and the network's face
+    // the map: every training photo where a separate image encoder puts it (SigLIP2 embeddings laid out by UMAP).
+    // The floor is the data and height is time. Brightness and the orange pin use the exact pixel-space weights;
+    // the encoder only arranges the photos and places the network's guesses.
+    let FLOOR = null, VM = 1; const dots = document.createElement('canvas');   // VM: the floor's half-height in map units
+    if (WALL.floor) fetch(`assets/${WALL.floor.file}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('floor')))).then((buf) => { FLOOR = new Uint16Array(buf); let m = 0; for (let i = 1; i < FLOOR.length; i += 2) m = Math.max(m, Math.abs(FLOOR[i] / 32767.5 - 1)); VM = Math.min(1, m * 1.04 || 1); dots.key = ''; dirty = true; }).catch(() => {});
+    // the network's path is drawn from the first stop where its guess is as close to a training photo, by the encoder's cosine,
+    // as the least close of the network's final faces; earlier guesses are blurs the encoder places less reliably
+    const SHARP = Math.min(...WALL.outcomes.map((o) => (o.map && o.map.netfinal_cos) || 0));
     function drawMap(c, O, k0, k1, f, W, dpr) {
-      const M = O.map, narrow = W < 700, H = Math.round(narrow ? W * 0.66 : Math.max(380, Math.min(window.innerHeight * 0.62, W * 0.5)));
+      const M = O.map, narrow = W < 700, H = Math.round(narrow ? W * 0.98 : Math.max(440, Math.min(window.innerHeight * 0.7, W * 0.54)));
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = `${H}px`; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#060505'; ctx.fillRect(0, 0, W, H);
-      const ms = narrow ? 60 : Math.max(96, Math.min(150, H * 0.26)), s = narrow ? 17 : Math.max(22, Math.min(34, W / 46));
-      const ax0 = (narrow ? 0 : W * 0.35) + ms * 0.6, ax1 = W - ms * 0.6 - 8, ay0 = ms * 0.6 + 8, ay1 = H - ms * 0.6 - (narrow ? 22 : 78);
-      if (!c.box) { const xs = M.xy.map((q) => q[0]).concat(M.photo[0], M.netfinal[0]), ys = M.xy.map((q) => q[1]).concat(M.photo[1], M.netfinal[1]); c.box = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; }
-      const B = c.box, sc = Math.min((ax1 - ax0) / (B[1] - B[0]), (ay1 - ay0) / (B[3] - B[2])), mx = (ax0 + ax1) / 2, my = (ay0 + ay1) / 2, bx = (B[0] + B[1]) / 2, by = (B[2] + B[3]) / 2;
-      const PX = (q) => [Math.min(ax1, Math.max(ax0, mx + (q[0] - bx) * sc)), Math.min(ay1, Math.max(ay0, my - (q[1] - by) * sc))];
+      const ms = narrow ? 52 : Math.max(66, Math.min(96, H * 0.17)), s = narrow ? 15 : Math.max(20, Math.min(30, W / 52));
+      const left = narrow ? 6 : W * 0.37, ax0 = left + s / 2, ax1 = W - 8 - s / 2, top = ms + 28, fb = H - (narrow ? 14 : $('.walltag').offsetHeight + 26) - s / 2;
+      const rise = (fb - top) * 0.36, ft = top + rise, SH = 0.16;       // t = 999 stands this high above the floor; the floor is sheared to read as a plane
+      const sx = (ax1 - ax0) / 2 / (1 + SH), sy = (fb - ft) / 2, mx = (ax0 + ax1) / 2, my = (ft + fb) / 2;
+      const cl = (v) => Math.max(-1, Math.min(1, v));
+      const FX = (u, v) => { u = cl(u); v = cl(v / VM); return [mx + (u + SH * v) * sx, my - v * sy]; };
+      // the floor: its outline, then all the training photos as dots
+      const q4 = [FX(-1, -VM), FX(1, -VM), FX(1, VM), FX(-1, VM)];
+      ctx.beginPath(); q4.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+      ctx.fillStyle = 'rgba(255,255,255,0.018)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.09)'; ctx.lineWidth = 1; ctx.stroke();
+      const key = `${W}|${H}|${dpr}|${VM}`;
+      if (FLOOR && dots.key !== key) {
+        dots.width = cv.width; dots.height = cv.height; dots.key = key;
+        const d = dots.getContext('2d'), r = narrow ? 1 : 1.35; d.setTransform(dpr, 0, 0, dpr, 0, 0); d.clearRect(0, 0, W, H); d.fillStyle = 'rgba(232,220,206,0.24)';
+        for (let i = 0; i < FLOOR.length; i += 2) { const [x, y] = FX(FLOOR[i] / 32767.5 - 1, FLOOR[i + 1] / 32767.5 - 1); d.fillRect(x - r / 2, y - r / 2, r, r); }
+      }
+      if (FLOOR && dots.key === key) ctx.drawImage(dots, 0, 0, W, H);
+      // the time axis, at the back right corner
+      const font = getComputedStyle(document.body).fontFamily, [cx, cy] = q4[2];
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - rise); ctx.stroke();
+      ctx.font = `11.5px ${font}`; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.textAlign = 'right';
+      ctx.fillText('t = 999', cx - 6, cy - rise + 10); ctx.fillText('t = 0', cx - 6, cy - 4);
+      // the wall's photos, each as bright as its weight
       const cols = WALL.cols, T = WALL.tile, A = c.cells[k0], Bc = c.cells[k1];
       if (!c.br) { c.br = new Float32Array(A.length); c.ord = Array.from(A, (_, i) => i); }
       for (let i = 0; i < A.length; i++) c.br[i] = lerp(A[i], Bc[i], f) / 255;
       c.ord.sort((u, v) => c.br[u] - c.br[v]);
       for (const i of c.ord) {
-        const [x, y] = PX(M.xy[i]);
-        ctx.globalAlpha = 0.05 + 0.95 * Math.pow(c.br[i], 1.15);
+        const [x, y] = FX(M.xy[i][0], M.xy[i][1]);
+        ctx.globalAlpha = 0.07 + 0.93 * Math.pow(c.br[i], 1.15);
         ctx.drawImage(c.img, (i % cols) * T, Math.floor(i / cols) * T, T, T, x - s / 2, y - s / 2, s, s);
       }
-      const trail = (path, col) => {
-        ctx.beginPath();
-        for (let k = 0; k <= k0; k++) { const [x, y] = PX(path[k]); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
-        const e = PX([lerp(path[k0][0], path[k1][0], f), lerp(path[k0][1], path[k1][1], f)]);
-        ctx.lineTo(e[0], e[1]); ctx.globalAlpha = 0.95; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke(); ctx.globalAlpha = 1;
-        return e;
+      // the two paths: a thin shadow on the floor, and the path itself at the height of its time
+      if (c.kb == null) { const j = M.net_cos ? M.net_cos.findIndex((v) => v >= SHARP) : 0; c.kb = j < 0 ? n - 1 : j; }
+      const hOf = (k) => rise * WALL.ts[k] / 999, hNow = rise * lerp(WALL.ts[k0], WALL.ts[k1], f) / 999;
+      const trail = (path, col, from) => {
+        const cu = lerp(path[k0][0], path[k1][0], f), cw = lerp(path[k0][1], path[k1][1], f), e = FX(cu, cw), on = k0 >= from;
+        if (on) for (const [lift, al, lw] of [[0, 0.45, 1.3], [1, 0.95, 2.5]]) {
+          ctx.beginPath();
+          for (let k = from; k <= k0; k++) { const [x, y] = FX(path[k][0], path[k][1]); if (k > from) ctx.lineTo(x, y - lift * hOf(k)); else ctx.moveTo(x, y - lift * hOf(k)); }
+          ctx.lineTo(e[0], e[1] - lift * hNow); ctx.globalAlpha = al; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke();
+        }
+        const al = on ? 1 : 0.4;
+        ctx.globalAlpha = 0.7 * al; ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(e[0], e[1] - hNow); ctx.lineTo(e[0], e[1]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.globalAlpha = al; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(e[0], e[1], narrow ? 3.5 : 4.5, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = '#060505'; ctx.lineWidth = 1.5; ctx.stroke();
+        return [e[0], e[1] - hNow, al, cu, cw, e[1]];
       };
-      const g = c.gimg.naturalWidth / n, font = `600 12.5px ${getComputedStyle(document.body).fontFamily}`;
-      const face = ([x, y], row, col, label) => {
-        ctx.globalAlpha = 1; ctx.drawImage(c.gimg, k0 * g, row * g, g, g, x - ms / 2, y - ms / 2, ms, ms);
-        ctx.globalAlpha = f; ctx.drawImage(c.gimg, k1 * g, row * g, g, g, x - ms / 2, y - ms / 2, ms, ms);
-        ctx.globalAlpha = 1; ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.strokeRect(x - ms / 2, y - ms / 2, ms, ms);
-        ctx.font = font; ctx.textAlign = 'center'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.fillStyle = col;
-        ctx.fillText(label, Math.min(W - 70, Math.max(70, x)), y + ms / 2 + 16); ctx.shadowBlur = 0;
+      const g = c.gimg.naturalWidth / n;
+      const face = ([x, y, al], row, col, label, side) => {
+        const bx = Math.min(W - ms - 6, Math.max(left, side < 0 ? x - ms - 5 : x + 5)), by = Math.max(20, y - ms - 6);
+        ctx.globalAlpha = al; ctx.drawImage(c.gimg, k0 * g, row * g, g, g, bx, by, ms, ms);
+        ctx.globalAlpha = al * f; ctx.drawImage(c.gimg, k1 * g, row * g, g, g, bx, by, ms, ms);
+        ctx.globalAlpha = al; ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.strokeRect(bx, by, ms, ms);
+        ctx.font = `600 ${narrow ? 11 : 12.5}px ${font}`; ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.fillStyle = col;
+        const tw = ctx.measureText(label).width;
+        if (side < 0) { ctx.textAlign = 'right'; ctx.fillText(label, Math.max(left + tw, bx + ms), by - 7); } else { ctx.textAlign = 'left'; ctx.fillText(label, Math.min(W - 6 - tw, bx), by - 7); }
+        ctx.shadowBlur = 0; ctx.globalAlpha = 1;
       };
-      const pn = trail(M.net, '#62c7e3'), pe = trail(M.exact, '#ff6b47');
-      face(pn, 0, '#62c7e3', 'the trained network'); face(pe, 1, '#ff6b47', 'the weighted average');
+      const pn = trail(M.net, '#62c7e3', c.kb), pe = trail(M.exact, '#ff6b47', 0);
+      const sd = pe[0] <= pn[0] ? -1 : 1;                           // the pin further left gets its picture on the left
+      face(pn, 0, '#62c7e3', 'the trained network', -sd); face(pe, 1, '#ff6b47', 'the weighted average', sd);
+      // two lenses, once the paths have settled: the place where each one ends, seen from above and magnified
+      const za = smooth(n - 8, n - 4, pos);
+      if (za > 0.01 && FLOOR) {
+        const R = 5 * WALL.floor.train_nn_gap_median, z = Math.round(Math.min(narrow ? 86 : 132, top + rise - 44)), k = z / (2 * R), y0 = 30, tz = narrow ? 16 : 22;
+        const lens = (x0, P, col, label) => {
+          const mxz = x0 + z / 2, myz = y0 + z / 2;
+          ctx.globalAlpha = za; ctx.fillStyle = '#100d0c'; ctx.fillRect(x0, y0, z, z);
+          ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, z, z); ctx.clip();
+          ctx.fillStyle = 'rgba(232,220,206,0.8)';
+          for (let i = 0; i < FLOOR.length; i += 2) {
+            const du = FLOOR[i] / 32767.5 - 1 - P[3], dv = FLOOR[i + 1] / 32767.5 - 1 - P[4];
+            if (Math.abs(du) < R * 1.1 && Math.abs(dv) < R * 1.1) { ctx.beginPath(); ctx.arc(mxz + du * k, myz - dv * k, narrow ? 2.2 : 3, 0, 6.2832); ctx.fill(); }
+          }
+          for (const i of c.ord) {
+            const du = M.xy[i][0] - P[3], dv = M.xy[i][1] - P[4];
+            if (c.br[i] > 0.5 && Math.abs(du) < R * 1.3 && Math.abs(dv) < R * 1.3) { ctx.globalAlpha = za * c.br[i]; ctx.drawImage(c.img, (i % cols) * T, Math.floor(i / cols) * T, T, T, mxz + du * k - tz / 2, myz - dv * k - tz / 2, tz, tz); }
+          }
+          ctx.globalAlpha = za; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(mxz, myz, tz * 0.78, 0, 6.2832); ctx.stroke();
+          ctx.restore();
+          ctx.globalAlpha = za; ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.strokeRect(x0, y0, z, z);
+          ctx.globalAlpha = 0.35 * za; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(mxz, y0 + z); ctx.lineTo(P[0], P[5]); ctx.stroke();
+          ctx.globalAlpha = za; ctx.font = `600 ${narrow ? 10.5 : 12}px ${font}`; ctx.textAlign = 'left'; ctx.fillStyle = col; ctx.fillText(label, x0, y0 - 7);
+        };
+        const zx = Math.round(1 / (2 * R / z) / sx);
+        lens(left + 4, pe, '#ff6b47', narrow ? 'average, zoom' : `the average ends here (×${zx})`);
+        lens(left + 4 + z + (narrow ? 10 : 46), pn, '#62c7e3', narrow ? 'network, zoom' : `the network ends here (×${zx})`);
+        ctx.globalAlpha = 1;
+      }
     }
     function draw() {
       const c = cache[om]; if (!c) return;
@@ -128,7 +194,7 @@
     }
     $('#omegas').insertAdjacentHTML('beforeend', WALL.outcomes.map((_, i) => `<button aria-pressed="false" aria-label="start ${i + 1}" title="start ${i + 1}" style="background-image:url('assets/copier_finals.jpg');background-size:${NS * 100}% 500%;background-position:${(i / (NS - 1)) * 100}% 0%"></button>`).join(''));
     $$('#omegas button').forEach((b, i) => b.addEventListener('click', () => { setOmega(i); setPlay(true); }));
-    $$('[data-wv]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.wv; press($$('[data-wv]'), b); dirty = true; }));
+    $$('[data-wv]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.wv; press($$('[data-wv]'), b); $('#wallTag').hidden = view !== 'map'; $('#wallTag2').hidden = view === 'map'; dirty = true; }));
     const setPlay = (v) => { playing = v; $('#play').textContent = v ? '❚❚' : '▶'; $('#play').setAttribute('aria-label', v ? 'Pause' : 'Play'); };
     $('#play').addEventListener('click', () => { if (!playing && pos >= n - 1.001) pos = 0; setPlay(!playing); hold = 0; });
     time.addEventListener('input', () => { pos = +time.value; setPlay(false); dirty = true; });
@@ -248,8 +314,8 @@
 
   const fail = (el, e) => { console.error(e); $(el).insertAdjacentHTML('beforeend', ' <b style="color:#ffb4a3">The real-model data could not be loaded here.</b>'); };
   const pC = json('assets/copier.json');
-  Promise.all([pC, json('assets/wall.json')]).then(([C, W]) => vote(C, W)).catch((e) => fail('#s1 .lead', e));
+  Promise.all([pC, json('assets/wall.json?v=3')]).then(([C, W]) => vote(C, W)).catch((e) => fail('#s1 .lead', e));
   pC.then(blink).catch((e) => fail('#s2 .lead', e));
-  Promise.all([pC, json('assets/wall.json')]).then(([C, W]) => sizes(C, W)).catch((e) => fail('#sN .lead', e));
+  Promise.all([pC, json('assets/wall.json?v=3')]).then(([C, W]) => sizes(C, W)).catch((e) => fail('#sN .lead', e));
   json('assets/local.json').then(local).catch((e) => fail('#sL .lead', e));
 })();

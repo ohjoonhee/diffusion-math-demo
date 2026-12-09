@@ -45,7 +45,7 @@ button{font:inherit;color:inherit}
 .scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,7,6,.97) 0%,rgba(8,7,6,.92) 23%,rgba(8,7,6,.55) 31%,transparent 39%),linear-gradient(0deg,var(--bg) 0%,transparent 14%),linear-gradient(180deg,rgba(8,7,6,.7) 0%,transparent 12%);pointer-events:none}
 .title{position:absolute;left:max(4vw,16px);bottom:clamp(20px,5vh,54px);width:min(32vw,480px);display:flex;flex-direction:column;gap:clamp(12px,2vh,20px)}
 .title h1{font-size:clamp(40px,4.9vw,78px)}
-.walltag{position:absolute;right:max(4vw,16px);bottom:14px;font-size:13px;color:#d9d2c5;background:rgba(6,5,5,.8);padding:8px 12px;border-radius:5px;pointer-events:none;display:flex;flex-direction:column;gap:4px;align-items:flex-end;max-width:calc(100% - 32px)}
+.walltag{position:absolute;right:max(4vw,16px);bottom:12px;width:min(58vw,760px);text-align:right;font-size:12.5px;line-height:1.4;color:#d9d2c5;background:rgba(6,5,5,.8);padding:8px 12px;border-radius:5px;pointer-events:none;display:flex;flex-direction:column;gap:4px;align-items:flex-end;max-width:calc(100% - 32px)}
 .walltag .eq{font-size:13.5px;max-width:100%}
 .deck{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(18px,3vw,48px);align-items:center;padding:0 max(4vw,16px)}
 .stage{display:grid;grid-template-columns:repeat(3,clamp(120px,15vw,232px));gap:clamp(8px,1vw,16px)}
@@ -160,7 +160,7 @@ footer p{max-width:70ch}
  .title{position:static;width:auto;padding:0 max(4vw,16px) 18px;background:var(--bg)}
  .hero{display:flex;flex-direction:column-reverse;background:var(--bg)}
  .scrim{display:none}
- .walltag{position:static;align-items:flex-start;background:none;padding:8px max(4vw,16px) 0;order:-1}
+ .walltag{position:static;width:auto;text-align:left;align-items:flex-start;background:none;padding:8px max(4vw,16px) 0;order:-1}
  .deck{grid-template-columns:1fr}
  .stage{grid-template-columns:repeat(3,minmax(0,1fr))}
  .count{flex-direction:row;align-items:baseline;flex-wrap:wrap}
@@ -183,13 +183,13 @@ footer p{max-width:70ch}
 <main>
 <section class="scene" id="s1">
  <div class="hero">
-  <canvas id="wall" role="img" aria-label="A map of 600 training photos, each as bright as its weight, with the weighted average and the trained network's answer moving over it"></canvas>
+  <canvas id="wall" role="img" aria-label="A map of the training photos, arranged by visual similarity, each as bright as its weight. Two pins descend onto it over time: the weighted average, which lands on one photo, and the trained network's guess, which lands between photos."></canvas>
   <div class="scrim"></div>
   <div class="title">
    <h1 class="rise">60,000 photos are not <i>p</i><sub>data</sub></h1>
    <p class="lead rise d1">The lectures average over every possible face. Training has only its photos, so the loss's exact best guess is a <b>weighted average of 60,000 photos</b>. Watch where that average goes, and where the <b>trained network</b> goes.</p>
   </div>
-  <div class="walltag"><span id="wallTag">600 training photos, each as bright as its weight \(w_i\). The orange face is their weighted average.</span><span class="eq">\(\displaystyle \hat x_0^\star=\sum_{i} w_i\,x_i,\quad w_i\propto \exp\!\big(-\|x_t-\alpha_t x_i\|^2/2\sigma_t^2\big)\)</span></div>
+  <div class="walltag"><span id="wallTag">Dots: the 30,000 training photos, similar ones together (SigLIP2 + UMAP, used only for layout). Brightness: the weight \(w_i\), computed on pixels. Height: time \(t\). Orange pin: the weighted centre of the dots. Blue pin: the network's guess, placed by the same encoder.</span><span id="wallTag2" hidden>600 training photos, each as bright as its weight \(w_i\). The orange face is their weighted average.</span><span class="eq">\(\displaystyle \hat x_0^\star=\sum_{i} w_i\,x_i,\quad w_i\propto \exp\!\big(-\|x_t-\alpha_t x_i\|^2/2\sigma_t^2\big)\)</span></div>
  </div>
  <div class="deck rise d2">
   <div class="count"><span id="nBig">–</span><span class="unit"><b id="nUnit">training photos carry the average</b><span id="nNote">of 60,000</span></span></div>

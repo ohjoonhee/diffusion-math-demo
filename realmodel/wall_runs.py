@@ -20,6 +20,7 @@ p = argparse.ArgumentParser()
 p.add_argument("data"); p.add_argument("out"); p.add_argument("--preflight", action="store_true")
 p.add_argument("--n", type=int, default=12); p.add_argument("--cols", type=int, default=40); p.add_argument("--rows", type=int, default=15)
 p.add_argument("--tile", type=int, default=48); p.add_argument("--steps", type=int, default=100); p.add_argument("--seed0", type=int, default=1000)
+p.add_argument("--dump", default="", help="also write what map_runs.py needs: the full weights, the network's guesses and the wall's photos")
 a = p.parse_args()
 os.makedirs(f"{a.out}/assets", exist_ok=True)
 torch.set_grad_enabled(False)
@@ -102,12 +103,14 @@ rng = np.random.default_rng(0)
 d = np.array([[math.hypot(c - cx, r - cy) for c in range(COLS)] for r in range(ROWS)]).reshape(-1) + rng.uniform(0, 1.2, K)
 pos = np.argsort(d)                                                 # pos[rank] = cell index (row * COLS + col)
 
+DUMP = {"wf": [], "keep": [], "win": []}
 out = {"sizes": SIZES, "cols": COLS, "rows": ROWS, "tile": a.tile, "stops": STOPS, "ts": [ts[k] for k in STOPS], "n_candidates": 2 * NI, "outcomes": []}
 for i in range(N):
     lw = W[:, i]; w = lw.exp()                                      # (stops, 2 NI)
     neff = torch.exp(-(w * lw).sum(1))
     keep = w.sum(0).topk(K).indices                                 # the candidates that keep weight longest, best first
     b = (w[:, keep] * neff[:, None]).clamp(0, 1).sqrt()             # (stops, K) brightness by rank
+    DUMP["wf"].append((w[:, :NI] + w[:, NI:]).float().numpy()); DUMP["keep"].append(keep.numpy()); DUMP["win"].append(int(w[-1].argmax()))
     cells = torch.zeros((len(STOPS), K), dtype=torch.uint8)
     cells[:, torch.from_numpy(pos.copy())] = (255 * b).round().to(torch.uint8)
     sheet = np.zeros((ROWS * a.tile, COLS * a.tile, 3), np.uint8)
@@ -146,6 +149,10 @@ for i in range(N):
                             "share_on_wall": [float(v) for v in w[:, keep].sum(1)],
                             "cells": [base64.b64encode(cells[s].numpy().tobytes()).decode() for s in range(len(STOPS))]})
     log("outcome", i, "N_eff", [round(float(v), 1) for v in neff[::6]], "share of the vote on the wall", [round(float(v), 2) for v in w[:, keep].sum(1)[::6]])
+if a.dump:                                                          # weights with each mirror folded onto its photo, (N, stops, NI)
+    u8 = lambda v: ((v.reshape(-1, 3, 256, 256).clamp(-1, 1) + 1) * 127.5).round().to(torch.uint8).permute(0, 2, 3, 1).cpu().numpy()
+    np.savez(a.dump, wf=np.stack(DUMP["wf"]), keep=np.stack(DUMP["keep"]), win=np.array(DUMP["win"]), pos=pos, ni=NI,
+             x0n=u8(X0N.reshape(-1, D)).reshape(len(STOPS), N, 256, 256, 3), xn=u8(XN.float()))
 out["elapsed_s"] = time.time() - t0
 json.dump(out, open(f"{a.out}/wall.json", "w"))
 log("wrote", a.out, "(preflight)" if a.preflight else "")
