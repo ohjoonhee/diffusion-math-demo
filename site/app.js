@@ -57,6 +57,20 @@
     const W = $('#hero3d').clientWidth, w = tip.offsetWidth;
     tip.style.left = `${Math.min(W - w - 8, mx + 16)}px`; tip.style.top = `${my + 16}px`;
   };
+  // the data behind the toy: the smooth density, or a training set of n points drawn from it
+  const setToyData = (n) => {
+    const w = +$('#ptW').value;
+    if (n > 0) { const x = OM.trainingSet(n, 11); OM.setData(x, x.map(() => 1), w); } else OM.resetData();
+    QC.clear(); press($$('[data-pts]'), $$('[data-pts]').find((b) => +b.dataset.pts === n));
+    $('#ptW').disabled = n === 0; $('#ptWrap').classList.toggle('locked', n === 0); $('#ptWV').textContent = w.toFixed(2);
+    heroData();
+  };
+  $$('[data-pts]').forEach((b) => b.addEventListener('click', () => setToyData(+b.dataset.pts)));
+  $('#ptW').addEventListener('input', () => setToyData(+$$('[data-pts]').find((b) => b.getAttribute('aria-pressed') === 'true').dataset.pts));
+  $$('[data-gopts]').forEach((b) => b.addEventListener('click', () => {
+    $('#hero3d').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('#ptW').value = b.dataset.w || 0.02; setSorted(false); setEta(+(b.dataset.geta || 0)); heroView('oblique'); setToyData(+b.dataset.gopts);
+  }));
   heroData();
   window.OMEGA_PAGE = { hero, setEta, setSorted, heroView };
 

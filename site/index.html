@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Omega Axis</title>
-<meta name="claude:search" content="An interactive visual essay on diffusion models that draws a sampler as a function of time and of the outcome omega of its randomness. Readers turn a 3D sheet of sample paths, switch between the ODE and SDE samplers, sort each time slice to see that both share the same laws, and hover a real DDPM's paths to see the faces they produce. Also known as a sample-space view of the probability flow ODE and the reverse SDE.">
+<title>The Omega Axis: who decides the face?</title>
+<meta name="description" content="An interactive essay on diffusion models. For a real DDPM trained on faces, it computes the exact minimizer of the training loss over the 30,000 training photos and compares it with the trained network, with a second network and with a Gaussian model, outcome by outcome. A 3D sheet then draws a sampler as a function of time and of the outcome omega of its randomness.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
@@ -99,6 +99,29 @@ footer h3{color:var(--ink)}
 ol li,ul li{margin-bottom:8px;max-width:68ch}
 .katex{font-size:1.04em}.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
 @media(max-width:600px){body{font-size:16px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.fig3d .hint{display:none}}
+.quiz{margin-top:22px}
+.quiz .q{font-size:18px;max-width:70ch;color:#ece7dd}
+.quiz .q.done{color:#a7a196}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2vw,22px);max-width:940px;margin:18px 0 8px}
+.trio figure{margin:0}
+.trio .sprite{border-radius:5px;background-color:#2a2723}
+.trio figcaption{font-size:13.5px;line-height:1.35;color:#b9b2a5;text-align:center;margin-top:8px;min-height:48px}
+.trio figcaption b{color:#ece7dd;font-weight:600}
+.verdict{font-size:17px;max-width:70ch;color:#d6d0c4;min-height:1.6em}
+.verdict b{color:#ece7dd}
+.locked{opacity:.4}
+.btn.link{border:0;text-decoration:underline;padding:0 4px;min-height:0;color:#b9b2a5;font-size:14px}
+.q.done .btn.link{display:none}
+.omegas{display:flex;flex-wrap:wrap;gap:6px}
+.omegas button{width:48px;height:48px;padding:0;border:2px solid transparent;border-radius:5px;background-color:#2a2723;background-repeat:no-repeat;cursor:pointer}
+.omegas button[aria-pressed=true]{border-color:#e8664c}
+.legend.dk{color:#a7a196}
+.imgrid.lab{min-width:780px;align-items:center;text-align:left}
+.imgrid .rl{font-size:13px;line-height:1.3;padding-right:10px;color:var(--mute)}
+tr.ref td{font-weight:600}
+.part{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+.hero .part{color:#b9b2a5}
+[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -107,9 +130,88 @@ ol li,ul li{margin-bottom:8px;max-width:68ch}
 
 <header class="band hero">
  <div class="wrap">
-  <div class="kick">An interactive essay on Lecture 3 of Mathematical Principles of Diffusion Models</div>
-  <h1>The axis every diffusion figure leaves out</h1>
-  <p class="deck">A sampler is a function of two arguments, \(X(t,\omega)\): the time \(t\), and the outcome \(\omega\) of all its randomness. The lecture figures fix \(\omega\) and draw a path. The lecture theorems fix \(t\) and state a law. This page draws the whole sheet: for an exact toy that you can steer, and for a real DDPM trained on faces.</p>
+  <div class="kick">An interactive essay for Mathematical Principles of Diffusion Models · Lectures 2 and 3</div>
+  <h1>Who decides the face?</h1>
+  <p class="deck">A sampler turns one outcome \(\omega\) of its randomness into one image. The lectures prove which law that image has when the denoiser is exact. For a real DDPM, the exact minimizer of its training loss can be computed without a network. This page puts it next to the trained network, and then asks what else agrees on the meaning of \(\omega\).</p>
+  <div class="quiz">
+   <p class="q" id="quizQ">In the middle is one noisy image \(x_t\) from a sampling run of a real DDPM. On the sides are two guesses of the clean image behind it. One is the trained network's guess. The other is the exact minimizer of the loss that the network was trained on. <b>Which one is the exact minimizer?</b> <button class="btn link" id="cSkip">Skip the question</button></p>
+   <div class="trio">
+    <figure><div class="sprite" id="gA"></div><figcaption id="capA"><button class="btn" data-pick="0">This one</button></figcaption></figure>
+    <figure><div class="sprite" id="gX"></div><figcaption>the noisy image \(x_t\)<br><span id="capX"></span></figcaption></figure>
+    <figure><div class="sprite" id="gB"></div><figcaption id="capB"><button class="btn" data-pick="1">This one</button></figcaption></figure>
+   </div>
+   <p class="verdict" id="verdict" aria-live="polite"></p>
+   <div class="ctl locked" id="copCtl">
+    <label>Time, from noise to image <input type="range" id="cStop" min="0" max="30" step="1" value="19" disabled> <span class="val" id="cStopV" style="min-width:4.6em"></span></label>
+    <button class="btn" id="cPlay" disabled>Play from the noise</button>
+   </div>
+   <div id="copMore" hidden>
+    <div class="reads" aria-live="polite">
+     <div><b id="rNeff">–</b>training photos that still carry weight in the exact minimizer, \(N_\text{eff}\)</div>
+     <div><b id="rTop">–</b>weight of its leading photo</div>
+     <div><b id="rT">–</b>of the sampling run is done</div>
+    </div>
+    <div class="fig" id="neffFig" data-label="Number of training photos that carry weight in the exact minimizer, against sampling time, on a log scale" style="min-height:210px;margin-top:16px"></div>
+    <div class="legend dk"><span><i style="background:#e8664c"></i>\(N_\text{eff}\) of this outcome, log scale</span><span><i style="background:#a7a196"></i>median of all outcomes (dashed); band: 10th to 90th percentile</span></div>
+    <div style="font-size:14px;color:#b9b2a5;margin:16px 0 8px">Another outcome \(\omega\): the same model and sampler, a different start \(x_T\). Each tile is the face that the network ends on.</div>
+    <div class="omegas" id="cOmegas"></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<nav class="nav scroll" aria-label="Sections"><a href="#copier">The photocopier</a><a href="#readers" hidden>Other readers</a><a href="#sheet">The sheet</a><a href="#ode">ODE</a><a href="#sde">SDE</a><a href="#eta">What η does</a><a href="#real">A real DDPM</a><a href="#law">Which hypothesis breaks</a><a href="#bar">The bar in dw̄</a><a href="#reading">Summary</a><a href="#method">Method</a></nav>
+
+<main>
+
+<section class="band" id="copier"><div class="wrap">
+ <div class="col">
+  <div class="part">Part one · the exact minimizer</div>
+  <h2>The loss asks for a photocopier</h2>
+  <p class="lede">Lecture 2 trains a denoiser by regression, and the minimizer of that regression is the posterior mean \(\mathbb E[x_0\mid x_t]\). Lecture 3 proves that a sampler with this denoiser returns the data distribution. Both statements are about \(p_\text{data}\). The loss that is computed in practice sees only the training set.</p>
+  <p>For <code>google/ddpm-celebahq-256</code> that set is 30,000 photos \(x_i\), each also shown mirrored. Put the empirical distribution \(\hat p=\frac1N\sum_i\delta_{x_i}\) in the place of \(p_\text{data}\), and the posterior mean has a closed form:</p>
+  <p>$$\hat x_0^\star(x_t)=\sum_{i=1}^{N} w_i(x_t)\,x_i,\qquad w_i(x_t)=\frac{\exp\!\big(-\|x_t-\alpha_t x_i\|^2/2\sigma_t^2\big)}{\sum_j \exp\!\big(-\|x_t-\alpha_t x_j\|^2/2\sigma_t^2\big)}.$$</p>
+  <p>Among all functions, this one makes the training loss smallest. It needs no network: one pass over the photos gives its value. To count the photos that still matter we use \(N_\text{eff}=\exp\!\big(-\sum_i w_i\log w_i\big)\), which is \(N\) when all weights are equal and 1 when one photo holds all the weight. The figure at the top evaluates \(\hat x_0^\star\) and the network on the same \(x_t\), along the network's own sampling run.</p>
+  <div class="facts" id="copFacts"></div>
+  <p>The image has 196,608 coordinates, and each one is a noisy vote on which photo lies under the noise. The votes add up long before a person can see anything in \(x_t\). This is the collapse time of Biroli et al. (2024), measured here on the model itself.</p>
+  <h3>A sampler with the exact minimizer returns training photos</h3>
+  <p>Run the same DDIM sampler twice from the same start \(x_T\): once with the trained network, and once with \(\hat x_0^\star\) in its place.</p>
+ </div>
+ <div class="scroll" style="margin:10px 0"><div id="copGrid" class="imgrid lab"></div></div>
+ <div class="col">
+  <p class="cite" id="copGridCap"></p>
+  <div class="facts" id="copyFacts"></div>
+  <p id="copText"></p>
+  <h3>Where the two guesses part</h3>
+  <p>The chart shows the distance between guesses made from the same \(x_t\), measured on 32×32 averages so that pixel noise does not count. The third guess is a Gaussian denoiser: the linear filter that knows only the mean and the covariance of the photos.</p>
+  <div class="panel"><div class="fig" id="mechFig" data-label="Distance between the guesses of the network, the exact minimizer and the Gaussian denoiser, against sampling time" style="min-height:260px"></div>
+  <div class="legend"><span><i style="background:var(--acc)"></i>network vs exact minimizer</span><span><i style="background:var(--sde)"></i>network vs Gaussian denoiser</span><span><i style="background:var(--mute)"></i>exact minimizer vs Gaussian denoiser (dashed)</span></div></div>
+  <p class="cite" id="mechCap" style="margin-top:10px"></p>
+  <p id="mechText"></p>
+  <blockquote><p style="margin:0"><b>What this does not say.</b> The theorems of the lectures are not wrong: they are about \(p_\text{data}\), and \(\hat x_0^\star\) is the exact denoiser of \(\hat p\), a different object. The claim is narrower. The loss that we write down and compute has a known minimizer, and that minimizer can only copy. A trained network does not reach it, and the way it misses is what we call generation.</p></blockquote>
+  <p class="cite" id="copRun"></p>
+ </div>
+</div></section>
+
+<section class="band" id="readers" hidden><div class="wrap">
+ <div class="col">
+  <div class="part">Part two · the same outcome, other readers</div>
+  <h2>Who else agrees on what \(\omega\) means?</h2>
+  <p class="lede" id="readLede">Part one gave the same start to two denoisers. Now give the same 128 starts \(\varepsilon\) to readers that share less and less with the DDPM: another network with another SDE, the same network trained on other faces, a linear filter, and a model that has never seen a face.</p>
+ </div>
+ <div class="scroll" style="margin:10px 0"><div id="readGrid" class="imgrid lab"></div></div>
+ <div class="col">
+  <div class="scroll"><table id="readTable"><thead><tr><th>Reader A</th><th>Reader B</th><th class="n">same ω</th><th class="n">other ω</th><th class="n">nearest is its partner</th><th class="n">coarse</th><th class="n">fine</th></tr></thead><tbody></tbody></table></div>
+  <p class="cite" id="readNote" style="margin-top:10px"></p>
+  <div id="readText"></div>
+ </div>
+</div></section>
+
+<section class="band hero dark" id="sheet">
+ <div class="wrap">
+  <div class="part">Part three · the sampler's own randomness</div>
+  <h2>The axis every diffusion figure leaves out</h2>
+  <p class="deck">So far \(\omega\) was only a start \(x_T\). In general a sampler is a function of two arguments, \(X(t,\omega)\): the time \(t\), and the outcome \(\omega\) of all its randomness, the start and every kick. The lecture figures fix \(\omega\) and draw a path. The lecture theorems fix \(t\) and state a law. This figure draws the whole sheet for an exact toy that you can steer; further down is the same sheet for the DDPM.</p>
   <div class="fig3d" id="hero3d">
    <div class="hint">Each line is one outcome \(\omega\), coloured by where it starts. Drag to turn it. Click, then scroll, to zoom. Hover a line to read it.</div>
    <div class="tip" id="tip"></div>
@@ -118,6 +220,10 @@ ol li,ul li{margin-bottom:8px;max-width:68ch}
    <label>Sampler \(\eta\) <input type="range" id="eta" min="0" max="1" step="0.05" value="0"> <span class="val" id="etaV">0.00</span></label>
    <span class="seg" role="group" aria-label="Sampler presets"><button data-eta="0" aria-pressed="true">ODE · DDIM</button><button data-eta="1" aria-pressed="false">SDE · DDPM</button></span>
    <button class="btn" id="sortBtn" aria-pressed="false">Sort each time slice</button>
+  </div>
+  <div class="ctl">
+   <span class="seg" role="group" aria-label="Data of the toy"><button data-pts="0" aria-pressed="true">Data: the density</button><button data-pts="32" aria-pressed="false">32 training points</button><button data-pts="8" aria-pressed="false">8 points</button></span>
+   <label id="ptWrap" class="locked">Width of each point <input type="range" id="ptW" min="0.02" max="0.3" step="0.01" value="0.02" disabled> <span class="val" id="ptWV">0.02</span></label>
   </div>
   <div class="ctl">
    <span class="seg" role="group" aria-label="Camera"><button data-view="paths" aria-pressed="false">Fix ω: paths</button><button data-view="oblique" aria-pressed="true">The sheet</button><button data-view="laws" aria-pressed="false">Fix t: laws</button></span>
@@ -130,12 +236,9 @@ ol li,ul li{margin-bottom:8px;max-width:68ch}
    <div><b id="rGapS">–</b>the same distance after sorting the slice</div>
    <div><b id="rMem">–</b>rank correlation between start and end: how much of \(\omega\)'s start survives</div>
   </div>
+
  </div>
-</header>
-
-<nav class="nav scroll" aria-label="Sections"><a href="#two-cuts">Two cuts</a><a href="#ode">The ODE sheet</a><a href="#sde">The SDE sheet</a><a href="#eta">What η does</a><a href="#real">A real DDPM</a><a href="#law">Nearly the same law</a><a href="#bar">The bar in dw̄</a><a href="#reading">Reading the lecture</a><a href="#method">Method</a></nav>
-
-<main>
+</section>
 <section class="band" id="two-cuts"><div class="wrap col">
  <h2>Two cuts of one function</h2>
  <p class="lede">Every random object in the course lives on a probability space \((\Omega,\mathcal F,\mathbb P)\). The lectures say "almost surely" and "in law", and then never draw \(\Omega\). A sampler run is a map</p>
@@ -145,7 +248,7 @@ ol li,ul li{margin-bottom:8px;max-width:68ch}
   <li><b>Fix \(\omega\).</b> Then \(t\mapsto X_t(\omega)\) is a sample path. This is the picture in every lecture figure. <button class="btn" data-goview="paths">Show this cut</button></li>
   <li><b>Fix \(t\).</b> Then \(\omega\mapsto X_t(\omega)\) is a random variable, and its law \(p_t\) is what every theorem talks about. <button class="btn" data-goview="laws">Show this cut</button></li>
  </ul>
- <p>The sheet at the top shows both cuts at once. Its long axis is reverse time, from noise to data. Its depth axis is \(\Omega\): 160 outcomes, ordered by the quantile \(u\) of their start in \(p_T\). Each outcome also carries its own kicks. One axis cannot show those, so think of them as sitting behind each point.</p>
+ <p>The sheet above shows both cuts at once. Its long axis is reverse time, from noise to data. Its depth axis is \(\Omega\): 160 outcomes, ordered by the quantile \(u\) of their start in \(p_T\). Each outcome also carries its own kicks. One axis cannot show those, so think of them as sitting behind each point.</p>
  <p>The toy is exact. The data are \(0.6\,\mathcal N(-1,0.25^2)+0.4\,\mathcal N(1,0.25^2)\), the path is variance preserving, and the denoiser \(\mathbb E[x_0\mid x_t]\) is computed in closed form, so no network error hides anything.</p>
  <h3>The words of the theorems, said about the sheet</h3>
  <table class="stack">
@@ -168,6 +271,9 @@ ol li,ul li{margin-bottom:8px;max-width:68ch}
   <div><b>u = 0.600</b>where the cliff sits at the data end: the weight 0.6 of the left mode</div>
  </div>
  <p>The cliff is where the sheet decides between the two modes. In the ODE, the start alone makes that decision: every outcome with \(u&lt;0.6\) goes left. This is also why only the ODE can encode, invert and interpolate (Lecture 3, slide 83): it is one fixed map from the start to the end.</p>
+ <h3>The exact sheet of a training set is a staircase</h3>
+ <p>Now give the toy what a training loss sees: 8 or 32 points drawn from the density, in place of the density. The exact denoiser is then the softmax average of Part one. The ODE sheet is still a quantile surface, but the quantile function of \(n\) points is a staircase, so every outcome ends on a training point, about \(160/n\) of them on each. Switch to \(\eta=1\): the sheet is shredded, and it still ends on the same points. No sampler of the \(\eta\)-family can leave the training set. Only a different denoiser can: widen each point into a small Gaussian, and the steps melt into a slope.</p>
+ <p><button class="btn" data-gopts="8">Show 8 training points</button> <button class="btn" data-gopts="8" data-geta="1">The same, with η = 1</button> <button class="btn" data-gopts="8" data-w="0.2">Widen the points</button> <button class="btn" data-gopts="0">Back to the density</button></p>
 </div></section>
 
 <section class="band" id="sde"><div class="wrap col">
@@ -235,7 +341,7 @@ ol li,ul li{margin-bottom:8px;max-width:68ch}
 <section class="band" id="law"><div class="wrap">
  <div class="col">
   <h2>Nearly the same law, different faces</h2>
-  <p class="lede">512 outcomes, each run twice: once with \(\eta=0\) and once with \(\eta=1\), from the same \(x_T\) with the same kicks. The two runs of one outcome give two different people, but not strangers: their distance is 0.549, against 0.669 for two different outcomes. The two sets of 512 faces are close in law, but not equal: along the first principal component they are 7.0 apart, where two halves of one sampler's faces are 2.5 apart. The theorem asks for the exact score, a start drawn from \(p_T\) and continuous time. A trained model on 100 steps has none of the three.</p>
+  <p class="lede">512 outcomes, each run twice: once with \(\eta=0\) and once with \(\eta=1\), from the same \(x_T\) with the same kicks. The two runs of one outcome give two different people, but not strangers: their distance is 0.549, against 0.669 for two different outcomes. The two sets of 512 faces are close in law, but not equal: along the first principal component they are 7.0 apart, where two halves of one sampler's faces are 2.5 apart. The theorem asks for the exact score, a start drawn from \(p_T\) and continuous time. This run has none of the three. The table under the figure changes one at a time.</p>
  </div>
  <div class="grid2">
   <div class="panel">
@@ -249,6 +355,17 @@ ol li,ul li{margin-bottom:8px;max-width:68ch}
    <table style="margin-top:14px" id="lawTable"><thead><tr><th>Distance between final faces (RMSE, 64×64 pixels)</th><th class="n">value</th></tr></thead><tbody></tbody></table>
    <table style="margin-top:14px" id="pcTable"><thead><tr><th>Law check: \(W_1\) between 256 and 256 faces, along</th><th class="n">ODE vs SDE</th><th class="n">ODE vs ODE</th></tr></thead><tbody></tbody></table>
   </div>
+ </div>
+ <div class="col" id="startWrap" hidden style="margin-top:26px">
+  <h3>One hypothesis at a time</h3>
+  <p>The theorem of the \(\eta\)-family (Lecture 3, slide 71) has three hypotheses: the start is a draw from \(p_T\), the score is exact, and time is continuous. The sampler breaks all three at once. Two more runs change one at a time.</p>
+  <ul>
+   <li><b>The start.</b> Lecture 3 (slide 23) bounds how far \(p_T\) is from the prior: \(D_\text{KL}\big(p_T\,\|\,\mathcal N(0,I)\big)\le\tfrac12\,\text{SNR}(T)\,\mathbb E\|x_0\|^2\). Here \(\text{SNR}(T)=4\cdot10^{-5}\) is small, but \(\mathbb E\|x_0\|^2\) grows with the 196,608 coordinates of a face<span id="klBound"></span>. The leak sits in a few directions: <span id="rBright"></span> So we also start from exact draws of \(p_T\): training photos, noised to \(t=999\).</li>
+   <li><b>The step size.</b> The standard start again, with 1,000 steps in place of 100.</li>
+  </ul>
+  <div class="scroll"><table id="startTable"><thead><tr><th>Start, sampler, steps</th><th class="n">faces</th><th class="n">brightness: mean</th><th class="n">spread</th><th class="n">green channel: mean</th></tr></thead><tbody></tbody></table></div>
+  <p class="cite" style="margin-top:8px">Brightness is the mean over all pixels of a face, in [−1, 1]; the spread is its standard deviation over faces. ± is one bootstrap standard error.</p>
+  <ul id="startText"></ul>
  </div>
 </div></section>
 
@@ -268,6 +385,10 @@ ol li,ul li{margin-bottom:8px;max-width:68ch}
 <section class="band" id="reading"><div class="wrap col">
  <h2>Reading the lecture with Ω in view</h2>
  <ol>
+  <li><b>The loss that is computed has a known minimizer, and it can only copy.</b> Lecture 1 (slide 20) already says that an optimal decoder is a weighted average of the data, and Lecture 2 (slide 41) that the minimizer is the true score. Of the empirical \(\hat p\), both statements give \(\hat x_0^\star\): a softmax over the training photos, which names one photo while \(x_t\) is still static to the eye.</li>
+  <li><b>The trained network is not that minimizer, and the way it misses is what we use.</b> Its faces stand as far from the training photos as the photos stand from each other. Near the collapse it is closer to a Gaussian filter than to the minimizer of its own loss.</li>
+  <li><b>\(\omega\) still means something across the two.</b> From one start, the photo that the exact minimizer returns is among the nearest 1% of all photos to the network's face in most runs. The start chooses a region; the denoiser chooses what stands there.</li>
+  <li><b>A learned score picks an \(\eta\).</b> The exact family has one law for every \(\eta\). With the learned score, the start, the step size and the score error do not fail equally, and the last one moves the law differently for \(\eta=0\) and \(\eta=1\).</li>
   <li><b>"In law" is a statement about sorted slices; "almost surely" is a statement about the sheet itself.</b> Every sampler in the \(\eta\)-family gets the sorted slices right. Only the ODE also fixes the sheet.</li>
   <li><b>The ODE sheet is the quantile surface.</b> That one fact is why the ODE can encode and invert (slide 83), and why its outcome is decided by the start alone.</li>
   <li><b>η is a dial between one map and a shuffle.</b> It never changes a sorted slice. It changes how much of \(\omega\)'s start survives: in the toy and in the faces alike.</li>
@@ -281,10 +402,20 @@ ol li,ul li{margin-bottom:8px;max-width:68ch}
  <h3>Method</h3>
  <p><b>Toy.</b> Data \(0.6\,\mathcal N(-1,0.25^2)+0.4\,\mathcal N(1,0.25^2)\); variance-preserving path \(x_t=\alpha x_0+\sigma\varepsilon\) on a uniform log-SNR grid from \(-5\) to \(6\) (200 steps on the page, 240 for the quoted numbers); exact denoiser; the DDIM \(\eta\)-family step \(x_s=\alpha_s\hat x_0+\sqrt{\sigma_s^2-c^2}\,\hat\varepsilon+c\,z\) with \(c=\eta\,\sigma_s\sqrt{1-e^{2(\lambda_t-\lambda_s)}}\). Starts are the exact quantiles of \(p_T\). Everything on the sheet is computed in your browser.</p>
  <p><b>Real model.</b> <code>google/ddpm-celebahq-256</code> (113.7M parameters, linear \(\beta\) from \(10^{-4}\) to 0.02, 1,000 steps, \(\varepsilon\)-prediction), sampled with the same \(\eta\)-family on 100 trailing steps (\(t=999,989,\dots,9\)), no clipping inside the update. Each outcome owns seeded generators for its start and for its kicks, so runs that share \(\omega\) share them exactly. <span id="runInfo"></span></p>
+ <p><b>Exact minimizer.</b> The photos are the 30,000 images of CelebA-HQ at 256×256, from the Hub copy <code>korexyz/celeba-hq-256x256</code>. Its resizing can differ a little from the copy that the model was trained on; that matters only at low noise, long after the collapse. Mirror images count as training data, because the DDPM was trained with random horizontal flips (Ho et al., 2020, Appendix B). The weights \(w_i\) are computed with float32 dot products, and again in float64 for the 256 leading photos. \(N_\text{eff}\) is the exponential of the entropy of \(w\). The exact minimizer is evaluated on the network's own DDIM trajectory (\(\eta=0\), 100 steps) for the figure at the top, and drives the same sampler from the same \(x_T\) for the copies. Distances to training photos are RMSE on 64×64 block averages, with pixels in [−1, 1].</p>
+ <p><b>Gaussian denoiser.</b> \(\hat x_0=\mu+\Sigma(\Sigma+\tfrac{\sigma_t^2}{\alpha_t^2}I)^{-1}(x_t/\alpha_t-\mu)\), with \(\mu\) and \(\Sigma\) the mean and covariance of the 30,000 photos (not mirrored), computed exactly from the eigen-decomposition of their 30,000×30,000 Gram matrix.</p>
+ <p id="readMethod" hidden><b>Other readers.</b> <code>google/ncsnpp-celebahq-256</code> and <code>google/ncsnpp-ffhq-256</code> are the VE score models of Song et al. (2021); <code>google/ddpm-church-256</code> is the DDPM of Ho et al. trained on LSUN churches. Every reader gets the same \(\varepsilon\) for outcome \(i\). The VP start \(x_T=\varepsilon\) corresponds to the VE state \(x=\tfrac12+\sigma_0\varepsilon\) on [0, 1] images with \(\sigma_0=\sigma_T/2\alpha_T=78.7\); from there the VE probability flow ODE is integrated down to \(\sigma=0.01\). <span id="readMethodMore"></span> Agreement is the cosine between two readers' 64×64 outputs after removing each reader's mean image.</p>
+ <p><b>Start test.</b> 256 outcomes for each row with 100 steps and 64 for each row with 1,000 steps, in float16; an exact draw of \(p_T\) is \(\sqrt{\bar\alpha_T}\,x_i+\sqrt{1-\bar\alpha_T}\,\varepsilon\) for a random training photo \(x_i\), with the same \(\varepsilon\) and the same kicks as the standard start. The statistics of the photos use a random 4,000 of them.</p>
  <p><b>Source.</b> The page, the toy and the scripts that made every real-model number are in the project repository.</p>
  <h3>References</h3>
  <ul>
-  <li>Lecture 3, Score SDE Framework: slides 61 (Why the bar), 62 (Matching marginals, not trajectories), 70, 71 (the \(\eta\)-family), 83. Lecture 9, p. 12. Midterm 1, Problem 4.</li>
+  <li>Lecture 1, slide 20 (the optimal decoder is a weighted average of the data). Lecture 2, slide 41 (the minimizer is the true score at every level). Lecture 3, Score SDE Framework: slides 23 (the prior mismatch bound), 61 (Why the bar), 62 (Matching marginals, not trajectories), 70, 71 (the \(\eta\)-family), 83, 84. Lecture 9, p. 12. Midterm 1, Problem 4.</li>
+  <li>G. Biroli, T. Bonnaire, V. de Bortoli, M. Mézard (2024). Dynamical regimes of diffusion models. <i>Nature Communications</i> 15, 9957. arXiv:2402.18491. (The collapse time.)</li>
+  <li>T. Karras, M. Aittala, T. Aila, S. Laine (2022). Elucidating the design space of diffusion-based generative models. NeurIPS. arXiv:2206.00364. (Appendix B: the ideal denoiser of a finite training set.)</li>
+  <li>M. Kamb, S. Ganguli (2024). An analytic theory of creativity in convolutional diffusion models. arXiv:2412.20292.</li>
+  <li>M. Niedoba, B. Zwartsenberg, K. Murphy, F. Wood (2024). Towards a mechanistic explanation of diffusion model generalization. arXiv:2411.19339.</li>
+  <li>H. Zhang, J. Zhou, Y. Lu, M. Guo, P. Wang, L. Shen, Q. Qu (2023). The emergence of reproducibility and generalizability in diffusion models. arXiv:2310.05264.</li>
+  <li>B. Wang, J. J. Vastola (2023). The hidden linear structure in score-based models and its application. arXiv:2311.10892.</li>
   <li>B. D. O. Anderson (1982). Reverse-time diffusion equation models. <i>Stochastic Processes and their Applications</i> 12(3).</li>
   <li>J. Ho, A. Jain, P. Abbeel (2020). Denoising diffusion probabilistic models. NeurIPS.</li>
   <li>J. Song, C. Meng, S. Ermon (2021). Denoising diffusion implicit models. ICLR.</li>
@@ -299,5 +430,6 @@ ol li,ul li{margin-bottom:8px;max-width:68ch}
 <script src="omega.js"></script>
 <script src="view3d.js"></script>
 <script src="app.js"></script>
+<script src="copier.js"></script>
 </body>
 </html>

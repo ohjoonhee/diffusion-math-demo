@@ -5,8 +5,8 @@
 (function (root) {
   'use strict';
   const DM = root.DM || require('./core.js');
-  const MU = [-1, 1], W = [0.6, 0.4], S0 = 0.25, LMIN = -5, LMAX = 6;
-  const data = DM.mix1(MU, W, S0);
+  const MU0 = [-1, 1], W0 = [0.6, 0.4], S00 = 0.25, LMIN = -5, LMAX = 6;
+  let MU = MU0, W = W0, S0 = S00, data = DM.mix1(MU, W, S0);
 
   function grid(K) {
     const g = [];
@@ -67,6 +67,15 @@
     return 1 - (same / n) / (q1 / n - 2 * (m1 / n) * (m0 / n) + q0 / n);
   }
 
-  const api = { MU, W, S0, LMIN, LMAX, data, grid, quant, pdf, kicks, run, slice, rankOf, inversions, gapToQuantile, spearman, memory };
+  // Replace the data by another 1D mixture, for example a training set of n points, each a narrow Gaussian.
+  function setData(mu, w, s0) { MU = mu; W = w; S0 = s0; data = DM.mix1(MU, W, S0); Object.assign(api, { MU, W, S0, data }); }
+  function resetData() { setData(MU0, W0, S00); }
+  // n independent draws from the default density: the toy's "training set".
+  function trainingSet(n, seed) {
+    const r = DM.rng(seed), x = [];
+    for (let i = 0; i < n; i++) x.push((r() < W0[0] ? MU0[0] : MU0[1]) + S00 * r.gauss());
+    return x.sort((p, q) => p - q);
+  }
+  const api = { MU, W, S0, LMIN, LMAX, data, grid, quant, pdf, kicks, run, slice, rankOf, inversions, gapToQuantile, spearman, memory, setData, resetData, trainingSet };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OM = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
