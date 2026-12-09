@@ -2,9 +2,11 @@
 
 Final project for *Mathematical Principles of Diffusion Models* (430.659-006, Fall 2026), an interactive visualization website.
 
-**Live page:** https://ohjoonhee.github.io/omega-axis/
+**Live page:** https://ohjoonhee.github.io/omega-axis/ (the demo) · https://ohjoonhee.github.io/omega-axis/notes.html (the long form: method, every number, limits, references)
 
-A sampler turns one outcome $\omega$ of its randomness into one image. The lectures prove which law that image has when the denoiser is exact. This page asks what decides the image for a real DDPM, in three parts:
+The site has two pages. `index.html` is a demo of four full-screen scenes with few words, where the pictures move by themselves and every control is live. `notes.html` is the written explanation with all measurements. Both use the same data.
+
+A sampler turns one outcome $\omega$ of its randomness into one image. The lectures prove which law that image has when the denoiser is exact. The site asks what decides the image for a real DDPM, in three parts:
 
 1. **The exact minimizer.** The loss that is computed in training has a closed-form minimizer: a softmax average of the training photos. We evaluate it on all 30,000 CelebA-HQ photos and put it next to the trained network on the same noisy image. The minimizer is a photocopier; the network is not.
 2. **Other readers.** The same starts $\varepsilon$ are given to a different network with a different SDE, to the same network trained on other faces, to a linear filter, and to a model that never saw a face.
@@ -50,18 +52,21 @@ where both runs of $\omega$ share the start and the kicks. 1 means the same end 
 
 ## 2. How to use the page
 
+### The demo (`index.html`)
+
+- **Scene 1, the vote.** The wall shows the 600 training photos with the largest weight for this start, the heaviest in the centre. Each photo is as bright as its share $w_i$ of the vote (brightness is $\sqrt{\min(1,w_iN_\text{eff})}$, so a photo with an average share among those still in the vote is fully lit). The animation runs the sampler from noise to image: the wall goes dark around one photo, the orange number counts the photos still in the vote ($N_\text{eff}$), and three tiles show the exact minimizer's answer, the noisy image $x_t$ and the trained network's answer from that same $x_t$. **Pause** or drag the **noise → image** slider to stop at any time. **Another start** switches between 12 starting noises.
+- **Scene 2, one copies, one creates.** Two rows of 12 faces from the same 12 starts: the sampler with the trained network, and the same sampler with the exact minimizer. Every 1.1 s each face is swapped for its nearest training photo and back. The lower row does not change, because its outputs are training photos; the upper row does. **Pause** stops the swap; press and hold the rows to hold the training photos.
+- **Scene 3, who else sees this face?** The same 12 starting noises are given to five other readers. Each card shows the reader's agreement with the DDPM (the cosine between 64×64 outputs after each reader's mean image is removed) as a number and a bar. The row under the DDPM's faces shows the selected reader; the page cycles through the readers until a card is clicked.
+- **Scene 4, every outcome at once.** The 3D sheet $X(t,\omega)$ of the one-dimensional toy. It plays a 20-second story when it comes into view (**Play the story** plays it again): no noise, full noise, sort each time slice, 8 training points, full noise on 8 training points. Any control stops the story. **Noise η** slides from the ODE to the SDE; **Sort each time slice** moves every point to its rank; **The true density / 32 / 8 training points** replaces the data density by a finite training set, so the exact denoiser becomes the softmax average of Scene 1; **Fix ω / Sheet / Fix t** are camera presets. Drag to turn; click, then scroll, to zoom; hover a line to read its value.
+
+### The long form (`notes.html`)
+
 - **The question at the top.** One noisy image $x_t$ from a sampling run, and two guesses of the clean image behind it. Pick the one you think is the exact minimizer of the loss; the page then names them.
 - **Time, from noise to image.** After the answer, the slider moves along the run. The readouts give $N_\text{eff}$ and the weight of the leading photo; the chart shows $N_\text{eff}$ on a log scale for this outcome and for all 128.
 - **Another outcome ω.** 24 thumbnails switch the start $x_T$.
 - **Part one.** The grid shows, for 12 starts, the network's face, its nearest training photo, the output of the sampler with the exact minimizer, and the training photo that this output equals. The chart below compares the three denoisers on the same $x_t$.
 - **Part two.** The same 12 starts read by six readers, and a table of their agreement.
-- **The sheet (Part three).** Each line is one outcome $\omega$ of 160, coloured by the quantile of its start. Drag to rotate; click, then scroll, to zoom; hover a line to read its values.
-- **Sampler η.** Slide from 0 (ODE) to 1 (SDE). The paths are recomputed in the browser with the exact denoiser.
-- **Sort each time slice.** Moves every point along $\Omega$ to its rank in its slice. A sorted sheet shows only the laws $p_t$. The SDE sheet relaxes into the ODE's surface while its colours stay scrambled.
-- **Training set: the density / 32 points / 8 points.** Replaces the toy's data density by a finite training set, so the exact denoiser becomes the softmax average of Part one. The ODE sheet becomes a staircase that ends on the training points, for every $\eta$. **Width of each point** widens every point into a small Gaussian, and the steps melt.
-- **Fix ω / The sheet / Fix t.** Camera presets for the two cuts of $X(t,\omega)$.
-- **Height.** The state $x_t$, or the guess $\hat x_0=\mathbb E[x_0\mid x_t]$.
-- **Time slice.** Moves the slice plane; the readouts show the order kept, the distance to the exact quantiles before and after sorting, and the rank correlation between start and end.
+- **The sheet (Part three).** The same sheet as Scene 4 with more controls: **Width of each point**, **Height** (the state $x_t$ or the guess $\hat x_0$), and **Time slice** with readouts of the order kept and the distance to the exact quantiles before and after sorting.
 - **A real DDPM.** The same sheet for 40 outcomes of a real model. Hover a line to see the noisy state and the model's guess at that time, and the whole slice as a strip.
 - **Which hypothesis breaks.** Hover the principal-component scatter to see the ODE and SDE faces of one outcome. The table changes one hypothesis of the theorem at a time: the start, the step count.
 
@@ -69,12 +74,14 @@ where both runs of $\omega$ share the start and the kicks. 1 means the same end 
 
 ```
 site/                 the web page (static files, no build step)
-  index.html          text, layout, styles
+  index.html          the demo: four scenes, layout, styles
+  demo.js             the demo's four scenes (reads copier.json, wall.json, readers.json)
+  notes.html          the long form: text, layout, styles
   core.js             exact-score engine: Gaussian-mixture denoiser, VP schedule, DDIM-eta step
   omega.js            the toy process X(t, omega), sorting, quantiles, memory metric
   view3d.js           Sheet3D: the 3D sheet with three.js r128 (lines, sorted envelope, slice, hover)
-  app.js              page wiring and 2D charts for the sheet
-  copier.js           the question at the top, Part one, Part two and the start test (reads copier.json, readers.json, start.json)
+  app.js              notes.html: page wiring and 2D charts for the sheet
+  copier.js           notes.html: the question at the top, Part one, Part two and the start test (reads copier.json, readers.json, start.json)
   tools/toy_numbers.js  computes every toy number the page quotes -> assets/toy.json
   assets/             real-model sprites and real.json (made by realmodel/make_assets.py)
 realmodel/
@@ -82,6 +89,7 @@ realmodel/
   make_assets.py      turns the run into JPEG sprites and real.json for the page
   prep_data.py        decodes the CelebA-HQ 256 parquet copy into one uint8 array
   copier_runs.py      Part one: exact minimizer, Gaussian denoiser and network on 128 outcomes -> copier.json, sprites
+  wall_runs.py        Scene 1: the weights of the 600 heaviest photos at 31 times, for 12 outcomes -> wall.json, sprites
   readers_runs.py     Part two: the same starts through NCSN++ (VE), NCSN++ FFHQ and the church DDPM
   make_readers_assets.py  agreement between readers -> readers.json
   start_test.py       the start and step-count controls for the law of eta = 0 and eta = 1
@@ -113,11 +121,12 @@ python realmodel/make_assets.py outputs/run site/assets --tile 96
 # parts one and two, and the start test (photos: huggingface-cli download korexyz/celeba-hq-256x256 --repo-type dataset)
 python realmodel/prep_data.py data/celebahq256 data/celebahq256_u8.npy
 python realmodel/copier_runs.py data/celebahq256_u8.npy outputs/copier            # 14 minutes; add --preflight for the CPU check
+python realmodel/wall_runs.py data/celebahq256_u8.npy outputs/wall                # 1 minute; same seeds and run as copier_runs.py
 for w in ve ve_ffhq church; do python realmodel/readers_runs.py outputs/readers --which $w --ve_norm rho --tag _$w; done
 python realmodel/make_readers_assets.py outputs/copier outputs/readers site/assets/readers.json
 python realmodel/start_test.py data/celebahq256_u8.npy outputs/start-test
 python realmodel/make_start_assets.py outputs/start-test site/assets/start.json data/celebahq256_u8.npy
-cp outputs/copier/copier.json outputs/copier/assets/*.jpg outputs/readers/reader_*.jpg site/assets/
+cp outputs/copier/copier.json outputs/copier/assets/*.jpg outputs/readers/reader_*.jpg outputs/wall/wall.json outputs/wall/assets/wall_*.jpg site/assets/
 # toy numbers and the page
 node site/tools/toy_numbers.js
 cd site && python3 -m http.server 8000                                # open http://localhost:8000
