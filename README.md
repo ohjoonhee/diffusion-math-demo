@@ -2,7 +2,7 @@
 
 Final project for *Mathematical Principles of Diffusion Models* (430.659-006, Fall 2026), an interactive visualization website.
 
-**Live page:** https://ohjoonhee.github.io/omega-axis/ (the demo) · https://ohjoonhee.github.io/omega-axis/notes.html (the long form: method, every number, limits, references)
+**Live page:** https://ohjoonhee.github.io/diffusion-math-demo/ (the demo) · https://ohjoonhee.github.io/diffusion-math-demo/notes.html (the long form: method, every number, limits, references)
 
 The site has two pages. `index.html` is a demo of four full-screen scenes with few words, where the pictures move by themselves and every control is live. `notes.html` is the earlier long-form page with more measurements (other models reading the same noise, the 3D sheet of sample paths, the start test). Both use the same data.
 
