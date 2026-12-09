@@ -58,7 +58,7 @@
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = `${H}px`; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#060505'; ctx.fillRect(0, 0, W, H);
       const ms = narrow ? 52 : Math.max(66, Math.min(96, H * 0.17)), s = narrow ? 15 : Math.max(20, Math.min(30, W / 52));
-      const left = narrow ? 6 : W * 0.37, ax0 = left + s / 2, ax1 = W - 8 - s / 2, top = ms + 28, fb = H - (narrow ? 14 : $('.walltag').offsetHeight + 26) - s / 2;
+      const left = narrow || !$('.hero .title') ? 6 : W * 0.37, ax0 = left + s / 2, ax1 = W - 8 - s / 2, top = ms + 28, fb = H - (narrow ? 14 : $('.walltag').offsetHeight + 26) - s / 2;
       const rise = (fb - top) * 0.36, ft = top + rise, SH = 0.16;       // t = 999 stands this high above the floor; the floor is sheared to read as a plane
       const sx = (ax1 - ax0) / 2 / (1 + SH), sy = (fb - ft) / 2, mx = (ax0 + ax1) / 2, my = (ft + fb) / 2;
       const cl = (v) => Math.max(-1, Math.min(1, v));

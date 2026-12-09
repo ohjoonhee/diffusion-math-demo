@@ -1,17 +1,19 @@
-# The Omega Axis: 60,000 photos are not p_data
+# The Diffusion Loss on a Finite Training Set
 
 Final project for *Mathematical Principles of Diffusion Models* (430.659-006, Fall 2026), an interactive visualization website.
 
-**Live page:** https://ohjoonhee.github.io/diffusion-math-demo/ (the demo) · https://ohjoonhee.github.io/diffusion-math-demo/notes.html (the long form: method, every number, limits, references)
+**Live page:** https://ohjoonhee.github.io/diffusion-math-demo/ (the project page) · https://ohjoonhee.github.io/diffusion-math-demo/notes.html (the long form: method, every number, limits, references)
 
-The site has two pages. `index.html` is a demo of four full-screen scenes with few words, where the pictures move by themselves and every control is live. `notes.html` is the earlier long-form page with more measurements (other models reading the same noise, the 3D sheet of sample paths, the start test). Both use the same data.
+The site has two pages. `index.html` reads like a paper's project page: a summary, six numbered steps with the equations, and four live demos between the text (the project was first named *The Omega Axis*; `notes.html` keeps that name). `notes.html` is the earlier long-form page with more measurements (other models reading the same noise, the 3D sheet of sample paths, the start test). Both use the same data.
 
-**The message.** The lectures take every expectation under the data distribution $p_\text{data}$, which nobody can write down. Training takes it under a finite set of photos. With that one substitution the best guess of the clean image, $\mathbb E[x_0\mid x_t]$, becomes a weighted average of the training photos, and a sampler that uses it can only return training photos. The demo follows this in four steps:
+**The message.** The lectures take every expectation under the data distribution $p_\text{data}$, which nobody can write down. Training takes it under a finite set of photos. With that one substitution the best guess of the clean image, $\mathbb E[x_0\mid x_t]$, becomes a weighted average of the training photos, and a sampler that uses it can only return training photos. The page has four demos:
 
 1. **The weighted average on a map.** For a real DDPM and its 30,000 CelebA-HQ training photos (60,000 with mirror images), the exact minimizer of the loss is computed and drawn on a map of the photos, next to the trained network's guess from the same noisy image. The average ends on one photo; the network goes where there is no photo.
-2. **More photos do not change the ending.** The same noisy images are read against random training sets of 600, 6,000 and 60,000 photos.
-3. **One copies, one creates.** Both are run to the end from the same starting noise.
-4. **Why does the network not copy?** This is an open question. The scene illustrates one hypothesis: the same weighted average, computed patch by patch.
+2. **The exact minimizer copies; the network does not.** Both are run to the end from the same starting noise.
+3. **A larger training set does not change the ending.** The same noisy images are read against random training sets of 600, 6,000 and 60,000 photos.
+4. **Why does the network not copy?** This is an open question. The demo illustrates one hypothesis: the same weighted average, computed patch by patch.
+
+The sections below were written before the page took this order. Their "Scene 1", "Scene 2", "Scene 3" and "Scene 4" are Demo 1, Demo 3, Demo 2 and Demo 4 of the page.
 
 ## 1. Topic and mathematical background
 

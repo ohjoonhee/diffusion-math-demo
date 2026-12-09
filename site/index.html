@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Omega Axis: 60,000 photos are not p_data</title>
-<meta name="description" content="A visual demo on diffusion models. The lectures take every expectation under the data distribution; training has a finite set of photos. For a real DDPM trained on faces, the page computes the exact minimizer of the training loss, a weighted average of the 60,000 training photos, and shows where it goes, what more data changes, and how the trained network differs.">
+<title>The Diffusion Loss on a Finite Training Set</title>
+<meta name="description" content="A project page on diffusion models. The lectures assume a data distribution; training has a finite set of photos. For a real DDPM trained on faces, the page computes the exact minimizer of the training loss, shows that it returns training photos, and compares it with the trained network.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
@@ -175,28 +175,81 @@ footer p{max-width:70ch}
  .bar-top span:first-child{display:none}
 }
 @media(prefers-reduced-motion:reduce){.rise{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+
+/* ---------- the page as a project page: a column of text, with the demos between ---------- */
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.14;letter-spacing:-.02em;font-weight:700}
+h2{font-size:clamp(23px,2.6vw,29px);line-height:1.22;letter-spacing:-.012em;font-weight:700}
+h2 .n{color:var(--mute);font-weight:600;margin-right:10px}
+.pp{max-width:820px;margin:0 auto;padding:clamp(44px,8vh,84px) max(4vw,18px) 8px;text-align:center;display:flex;flex-direction:column;gap:16px;align-items:center}
+.pp .sub{font-size:clamp(18px,1.8vw,21px);line-height:1.45;color:#cfc8bb;max-width:34em;text-wrap:balance}
+.pp .course{font-size:15.5px;color:var(--mute)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btns a{padding:8px 18px;border-radius:99px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:15.5px}
+.prose{max-width:820px;margin:0 auto;padding:0 max(4vw,18px);display:flex;flex-direction:column;gap:14px;font-size:17.5px;line-height:1.62;color:#ddd6ca}
+.prose p{text-wrap:pretty}
+.prose .lead{font-size:inherit;color:inherit;max-width:none}
+main>section.prose{margin-top:clamp(44px,7vh,68px)}
+.deq{padding:16px 12px;background:var(--panel);border-radius:8px;text-align:center;overflow-x:auto;overflow-y:hidden;font-size:18px}
+.res{border-left:3px solid #4a453e;padding:2px 0 2px 16px;display:flex;flex-direction:column;gap:8px}
+.res b{color:var(--ink);font-weight:600}
+.scene{min-height:0;justify-content:flex-start;border-top:0;margin-top:clamp(44px,7vh,68px);padding-top:0;padding-bottom:0;gap:22px}
+#s1{padding:0;gap:22px}
+.figcap{font-size:15.5px;color:var(--mute);text-align:center;max-width:820px;margin:0 auto;padding:0 max(4vw,18px);text-wrap:balance}
+.box{background:var(--panel);border-radius:10px;padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+.box ul,.refs{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+.walltag{font-size:13.5px}
+footer{margin-top:clamp(48px,8vh,80px)}
+@media(max-width:900px){#s1{padding-top:0}.prose{font-size:16.5px}}
 </style>
 </head>
 <body>
-<div class="bar-top"><span>The Omega Axis · Mathematical Principles of Diffusion Models</span><span><a href="notes.html">Method and numbers</a></span></div>
-
 <main>
+<header class="pp">
+ <h1>The Diffusion Loss on a Finite Training Set</h1>
+ <p class="sub">What the exact minimizer of the training loss does, and how a trained network departs from it</p>
+ <p class="course">Final project · Mathematical Principles of Diffusion Models · Fall 2026</p>
+ <div class="btns"><a href="https://github.com/ohjoonhee/diffusion-math-demo">Code</a><a href="notes.html">Method and numbers</a></div>
+</header>
+
+<section class="prose" id="summary">
+ <h2>Summary</h2>
+ <p>The lectures derive diffusion models for a data distribution \(p_\text{data}\). In practice, the loss is computed on a finite set of training photos. This page asks what the loss asks for in that case.</p>
+ <p>The answer has a closed form: the exact minimizer of the loss is a weighted average of the training photos. We compute it for a real DDPM and its 30,000 CelebA-HQ training photos, and compare it with the trained network.</p>
+ <p>The <b class="loss">exact minimizer</b> returns training photos. The <b class="net">trained network</b> does not. Why the network's departure from the minimizer gives good new faces is an open question.</p>
+</section>
+
+<section class="prose" id="p1">
+ <h2><span class="n">1</span>The lecture's setting: a data distribution</h2>
+ <p>A noisy image is made from a clean image \(x_0\) by scaling it and adding Gaussian noise: \(x_t=\alpha_t x_0+\sigma_t\varepsilon\). The network is trained to predict the clean image from the noisy one.</p>
+ <p>Under the training loss, the best possible prediction is the conditional mean of the clean image:</p>
+ <div class="deq">\(\displaystyle \hat x_0^\star(x_t)=\mathbb E\,[\,x_0\mid x_t\,],\qquad x_0\sim p_\text{data}\)</div>
+ <p>In the lectures, \(p_\text{data}\) is an unknown distribution over all images. The mean cannot be computed, so a network learns it.</p>
+</section>
+
+<section class="prose" id="p2">
+ <h2><span class="n">2</span>With a finite training set, the best prediction is a weighted average</h2>
+ <p>Training has only \(N\) photos \(x_1,\dots,x_N\). The loss is an average over these photos, so \(p_\text{data}\) is replaced by the empirical distribution, which puts probability \(1/N\) on each photo.</p>
+ <p>With this distribution, Bayes' rule gives the conditional mean in closed form:</p>
+ <div class="deq">\(\displaystyle \hat x_0^\star(x_t)=\sum_{i=1}^{N} w_i\,x_i,\qquad w_i\propto \exp\!\Big(-\frac{\|x_t-\alpha_t x_i\|^2}{2\sigma_t^2}\Big)\)</div>
+ <p>This is a weighted average of the training photos. A photo's weight is large when the noisy image is close to that photo. At high noise, many photos share the weight. At low noise, the weight concentrates on a few.</p>
+ <p>Nothing here is learned. For the DDPM we study, \(N=60{,}000\): the 30,000 training photos and their mirror images.</p>
+</section>
+
 <section class="scene" id="s1">
+ <div class="prose">
+  <h2><span class="n">3</span>Following the weighted average through sampling</h2>
+  <p class="lead">We follow one sampling run of the <b class="net">trained network</b>, from noise to image. At every step we also compute the <b class="loss">weighted average</b> for the same noisy image.</p>
+ </div>
  <div class="hero">
   <canvas id="wall" role="img" aria-label="A map of the training photos, arranged by visual similarity, each as bright as its weight. Two pins descend onto it over time: the weighted average, which lands on one photo, and the trained network's guess, which lands between photos."></canvas>
-  <div class="scrim"></div>
-  <div class="title">
-   <h1 class="rise">60,000 photos are not <i>p</i><sub>data</sub></h1>
-   <p class="lead rise d1">The lectures average over every possible face. Training has only its photos, so the loss's exact best guess is a <b>weighted average of 60,000 photos</b>. Watch where that average goes, and where the <b>trained network</b> goes.</p>
-  </div>
-  <div class="walltag"><span id="wallTag">Dots: the 30,000 training photos, similar ones together (SigLIP2 + UMAP, used only for layout). Brightness: the weight \(w_i\), computed on pixels. Height: time \(t\). Orange pin: the weighted centre of the dots. Blue pin: the network's guess, placed by the same encoder.</span><span id="wallTag2" hidden>600 training photos, each as bright as its weight \(w_i\). The orange face is their weighted average.</span><span class="eq">\(\displaystyle \hat x_0^\star=\sum_{i} w_i\,x_i,\quad w_i\propto \exp\!\big(-\|x_t-\alpha_t x_i\|^2/2\sigma_t^2\big)\)</span></div>
+  <div class="walltag"><span id="wallTag">Dots: the 30,000 training photos, similar ones together (SigLIP2 + UMAP, used only for layout). Brightness: the weight \(w_i\), computed on pixels. Height: time \(t\).</span><span id="wallTag2" hidden>600 training photos, each as bright as its weight \(w_i\).</span></div>
  </div>
  <div class="deck rise d2">
   <div class="count"><span id="nBig">–</span><span class="unit"><b id="nUnit">training photos carry the average</b><span id="nNote">of 60,000</span></span></div>
   <div class="stage">
-   <figure class="ans is-loss"><div class="pic" id="gE"><i></i><i></i></div><figcaption><b>The loss's exact answer</b>the weighted average of the photos</figcaption></figure>
+   <figure class="ans is-loss"><div class="pic" id="gE"><i></i><i></i></div><figcaption><b>The weighted average</b>the loss's exact answer</figcaption></figure>
    <figure class="ans"><div class="pic" id="gX"><i></i><i></i></div><figcaption><b>The noisy image</b><span id="tLab">t = 999</span></figcaption></figure>
-   <figure class="ans is-net"><div class="pic" id="gN"><i></i><i></i></div><figcaption><b>The trained network's answer</b>a real DDPM, same noisy image</figcaption></figure>
+   <figure class="ans is-net"><div class="pic" id="gN"><i></i><i></i></div><figcaption><b>The trained network's answer</b>same noisy image</figcaption></figure>
   </div>
   <div class="side">
    <div class="scrub"><button class="round" id="play" aria-label="Pause">❚❚</button><span class="ends">noise</span><input type="range" id="time" min="0" max="30" step="0.01" value="0" aria-label="Time, from noise to image"><span class="ends">image</span></div>
@@ -204,12 +257,39 @@ footer p{max-width:70ch}
    <div class="seg" role="group" aria-label="View"><button data-wv="map" aria-pressed="true">Map</button><button data-wv="wall" aria-pressed="false">Wall</button></div>
   </div>
  </div>
+ <p class="figcap">Demo 1. Both predictions over a map of the training photos, with time on the vertical axis.</p>
+ <div class="prose">
+  <p>At high noise, the weighted average is a blur of many photos. Then the weights concentrate, and the average moves onto a single training photo. The network's prediction ends somewhere else.</p>
+  <div class="res"><p>The number of photos that carry the average falls from about 24,000 at the start to about two by \(t\approx 760\) of 1,000. At that time the image still looks like noise.</p></div>
+ </div>
+</section>
+
+<section class="scene" id="s2">
+ <div class="prose">
+  <h2><span class="n">4</span>The exact minimizer copies; the network does not</h2>
+  <p class="lead">Now we run the sampler to the end twice from the same starting noise: once with the trained network, and once with the weighted average. We compare each final image with its nearest training photo.</p>
+  <div class="now rise d2" id="now"><span class="pill" id="pill">sampler output</span><button class="ghostbtn" id="blinkBtn" aria-pressed="false">Pause</button></div>
+ </div>
+ <div class="rows rise d3" id="pairs">
+  <div class="rowlab"><b class="net">Sampler with the trained network</b><span class="n"><b class="net" id="nNew">–</b>new faces</span></div>
+  <div class="strip" id="stripN"></div>
+  <div class="rowlab"><b class="loss">Sampler with the weighted average</b><span class="n"><b class="loss" id="nCopy">–</b>training photos, pixel for pixel</span></div>
+  <div class="strip" id="stripE"></div>
+ </div>
+ <p class="figcap">Demo 2. Final images from both samplers. The view switches between each image and its nearest training photo.</p>
+ <p class="cap" id="cap2" hidden></p>
+ <div class="prose">
+  <div class="res">
+   <p><b class="loss">Exact minimizer:</b> 128 of 128 final images are training photos.</p>
+   <p><b class="net">Trained network:</b> 0 of 128. Its faces are about as far from the nearest training photo as training photos are from each other.</p>
+  </div>
+ </div>
 </section>
 
 <section class="scene" id="sN">
- <div class="head2">
-  <div><div class="kick rise">02 · would more photos fix it?</div><h2 class="rise d1">100× more photos.<br>The same ending.</h2></div>
-  <div><p class="lead rise d2">One noisy image, read against training sets of three sizes. Every average still ends on a single photo, at almost the same time.</p><p class="cap rise d2" id="nSay"></p></div>
+ <div class="prose">
+  <h2><span class="n">5</span>A larger training set does not change the ending</h2>
+  <p class="lead">A natural guess is that copying is a small-data problem. We test this by reading the same noisy images against training sets of three sizes: 600, 6,000 and 60,000 photos.</p>
  </div>
  <div class="split2 rise d3">
   <div>
@@ -218,28 +298,20 @@ footer p{max-width:70ch}
   </div>
   <div class="chart" id="nChart"></div>
  </div>
- <p class="cap" id="capN"></p>
-</section>
-
-<section class="scene" id="s2">
- <div class="head2">
-  <div><div class="kick rise">03 · run both to the end</div><h2 class="rise d1">One copies.<br>One creates.</h2></div>
-  <div><p class="lead rise d2">The same starting noise, the same sampler. Only the guesser differs. The page keeps swapping every face for <b>its nearest training photo</b>. Watch which row changes.</p>
-   <div class="now rise d2" id="now"><span class="pill" id="pill">sampler output</span><button class="ghostbtn" id="blinkBtn" aria-pressed="false">Pause</button></div></div>
+ <p class="figcap">Demo 3. The weighted average for three training-set sizes, and the number of photos that carry it over time.</p>
+ <p class="cap" id="capN" hidden></p>
+ <div class="prose">
+  <p>With every size, the average still ends on a single photo, and at almost the same time.</p>
+  <div class="res"><p id="nSay"></p></div>
+  <p>So more data does not remove the copying. The network was trained on this same loss, but it does not reach the loss's minimizer. Generation of new faces depends on that gap.</p>
  </div>
- <div class="rows rise d3" id="pairs">
-  <div class="rowlab"><b class="net">Sampler with the trained network</b><span class="n"><b class="net" id="nNew">–</b>new faces</span></div>
-  <div class="strip" id="stripN"></div>
-  <div class="rowlab"><b class="loss">Sampler with the loss's exact answer</b><span class="n"><b class="loss" id="nCopy">–</b>training photos, pixel for pixel</span></div>
-  <div class="strip" id="stripE"></div>
- </div>
- <p class="cap" id="cap2"></p>
 </section>
 
 <section class="scene" id="sL">
- <div class="head2">
-  <div><div class="kick rise">04 · why does the network not copy? an open question</div><h2 class="rise d1">One idea: average<br>patch by patch.</h2></div>
-  <div><p class="lead rise d2">Nobody has the full answer. One leading idea is that a network compares neighbourhoods, not whole images. So give the same weighted average a <b>small window</b>: every pixel weighs the photos by its own patch.</p></div>
+ <div class="prose">
+  <h2><span class="n">6</span>Why does the network not copy? An open question</h2>
+  <p class="lead">Current research does not have a settled answer. One hypothesis is that a convolutional network cannot compare whole images. It can only average over what it sees locally (Kamb and Ganguli, 2024).</p>
+  <p>We illustrate this idea without a network. The weighted average is computed for each pixel from a small window around it, instead of from the whole image.</p>
  </div>
  <div class="dial four rise d2" id="pdial" role="group" aria-label="Window size"></div>
  <div class="rows rise d3">
@@ -250,14 +322,45 @@ footer p{max-width:70ch}
   <div class="rowlab"><b>Nearest training photo</b><span class="n" id="locName"></span></div>
   <div class="strip" id="locNear"></div>
  </div>
- <p class="cap">This is an illustration of one hypothesis, not a result about the DDPM. It is a simplified form of the local score machine of Kamb and Ganguli (2024), with one window size for all times, on 64×64 copies of the same photos. The window makes the average stop copying, and each face becomes a collage of many photos. The collages are rough: this shows the direction of the idea, not the quality of a trained network, and whether a network works this way is not settled.</p>
+ <p class="figcap">Demo 4. Sampler outputs when the weighted average uses the whole image or a small window.</p>
+ <div class="prose">
+  <div class="res"><p>With the whole image, 12 of 12 outputs are training photos. With a window of 23, 11 or 5 pixels, 0 of 12 are.</p></div>
+  <p>The outputs with a small window are rough collages, not good faces. This demo shows that a local average stops the copying. It does not explain why the network's faces are good.</p>
+ </div>
+</section>
+
+<section class="prose" id="take">
+ <div class="box">
+  <h2>Takeaways</h2>
+  <ul>
+   <li>On a finite training set, the loss has an exact minimizer: a weighted average of the training photos.</li>
+   <li>Sampling with this minimizer returns training photos. More photos do not change this.</li>
+   <li>A trained network makes new images because it does not reach this minimizer. Why its departure is a useful one is an open question.</li>
+  </ul>
+ </div>
+</section>
+
+<section class="prose" id="limits">
+ <h2>Limits</h2>
+ <p>All results come from one model, the DDPM trained on CelebA-HQ at 256 pixels (<code>google/ddpm-celebahq-256</code>). The copy counts use 128 starting noises, and the demos show 12 of them. Demo 4 is an illustration on 64×64 copies of the photos, not a result about the DDPM.</p>
+ <p>The map in Demo 1 uses a separate image encoder to place the photos. Every reported number is computed on pixels.</p>
+</section>
+
+<section class="prose" id="refs">
+ <h2>References</h2>
+ <ul class="refs">
+  <li>Kamb and Ganguli (2024). <a href="https://arxiv.org/abs/2412.20292">arXiv:2412.20292</a>. The local-averaging hypothesis in step 6.</li>
+  <li>Niedoba et al. (2024). <a href="https://arxiv.org/abs/2411.19339">arXiv:2411.19339</a>. A patch-based account of generalization.</li>
+  <li>Kadkhodaie et al. (2023). <a href="https://arxiv.org/abs/2310.02557">arXiv:2310.02557</a>. Generalization and the network's inductive bias.</li>
+  <li>Gu et al. (2023). <a href="https://arxiv.org/abs/2310.02664">arXiv:2310.02664</a>. When trained diffusion models memorize.</li>
+ </ul>
 </section>
 
 </main>
 
 <footer>
- <p>Real model: <code>google/ddpm-celebahq-256</code> and its 30,000 training photos (CelebA-HQ) with their mirror images. Scenes 1 to 3 are measured on that model; scene 4 is an illustration.</p>
- <p><a href="notes.html">Method, every number, limits and references</a> · <a href="https://github.com/ohjoonhee/diffusion-math-demo">Source</a></p>
+ <p>Final project for Mathematical Principles of Diffusion Models, Fall 2026.</p>
+ <p><a href="notes.html">Method, every number and limits</a> · <a href="https://github.com/ohjoonhee/diffusion-math-demo">Source</a></p>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
