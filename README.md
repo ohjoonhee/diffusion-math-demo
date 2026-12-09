@@ -1,12 +1,26 @@
-# The Omega Axis: the sample space that diffusion figures leave out
+# The Omega Axis: who decides the face?
 
 Final project for *Mathematical Principles of Diffusion Models* (430.659-006, Fall 2026), an interactive visualization website.
 
 **Live page:** https://ohjoonhee.github.io/omega-axis/
 
-A sampler is a function of two arguments, $X(t,\omega)$: the time $t$ and the outcome $\omega$ of all its randomness. Lecture figures fix $\omega$ and draw a path. Lecture theorems fix $t$ and state a law. This page draws the whole sheet over the $(t,\Omega)$ plane in 3D, for an exact toy model and for a real DDPM, and uses it to read the lecture's claims about the probability flow ODE, the reverse SDE and the $\eta$-family.
+A sampler turns one outcome $\omega$ of its randomness into one image. The lectures prove which law that image has when the denoiser is exact. This page asks what decides the image for a real DDPM, in three parts:
+
+1. **The exact minimizer.** The loss that is computed in training has a closed-form minimizer: a softmax average of the training photos. We evaluate it on all 30,000 CelebA-HQ photos and put it next to the trained network on the same noisy image. The minimizer is a photocopier; the network is not.
+2. **Other readers.** The same starts $\varepsilon$ are given to a different network with a different SDE, to the same network trained on other faces, to a linear filter, and to a model that never saw a face.
+3. **The sheet.** A sampler is a function $X(t,\omega)$. Lecture figures fix $\omega$ and draw a path; lecture theorems fix $t$ and state a law. The page draws the whole sheet over the $(t,\Omega)$ plane in 3D, for an exact toy and for the real DDPM, and uses it to read the lecture's claims about the probability flow ODE, the reverse SDE and the $\eta$-family.
 
 ## 1. Topic and mathematical background
+
+**The minimizer of the loss as computed.** The denoising loss is a regression, so its minimizer over all functions is the posterior mean $\mathbb E[x_0\mid x_t]$ (Lecture 2, slide 41; the same "weighted average of the data" as the optimal decoder of Lecture 1, slide 20). The theorems of Lecture 3 take this expectation under $p_\text{data}$. The loss that is computed takes it under the empirical distribution $\hat p=\frac1N\sum_i\delta_{x_i}$ of the training set, and then it has a closed form:
+
+$$\hat x_0^\star(x_t)=\sum_{i=1}^N w_i(x_t)\,x_i,\qquad w_i(x_t)=\operatorname{softmax}_i\!\Big(-\frac{\|x_t-\alpha_t x_i\|^2}{2\sigma_t^2}\Big).$$
+
+We count the photos that still matter with $N_\text{eff}=\exp(-\sum_i w_i\log w_i)$. A sampler driven by $\hat x_0^\star$ returns the empirical distribution: it can only output training photos (Karras et al. 2022, Appendix B; the time at which the weights collapse onto one photo is the collapse time of Biroli et al. 2024). The claim of the page is narrow: the theorems are about $p_\text{data}$ and stay true; the loss we write down and compute has a known minimizer that can only copy; a trained network does not reach it.
+
+**The Gaussian denoiser.** The linear filter $\hat x_0=\mu+\Sigma(\Sigma+\tfrac{\sigma_t^2}{\alpha_t^2}I)^{-1}(x_t/\alpha_t-\mu)$, with $\mu,\Sigma$ the mean and covariance of the photos, is the exact denoiser of the Gaussian with those moments. It is the baseline for "how much does a reader need to know about faces".
+
+**The prior mismatch (Lecture 3, slide 23).** $D_\text{KL}(p_T\,\|\,\mathcal N(0,I))\le\tfrac12\,\text{SNR}(T)\,\mathbb E\|x_0\|^2$. For this model $\text{SNR}(T)=4.04\cdot10^{-5}$ and $\mathbb E\|x_0\|^2=69{,}666$, so the bound is 1.4 nats, not zero.
 
 **The sample space.** Every random object in the course lives on a probability space $(\Omega,\mathcal F,\mathbb P)$. A sampler run is a map $X:[0,T]\times\Omega\to\mathbb R^d$, where $\omega$ holds the start $x_T$ and every kick $z_1,\dots,z_K$ the sampler adds. Fixing $\omega$ gives a sample path $t\mapsto X_t(\omega)$. Fixing $t$ gives a random variable $\omega\mapsto X_t(\omega)$ with law $p_t$.
 
@@ -36,14 +50,20 @@ where both runs of $\omega$ share the start and the kicks. 1 means the same end 
 
 ## 2. How to use the page
 
-- **The sheet (top).** Each line is one outcome $\omega$ of 160, coloured by the quantile of its start. Drag to rotate; click, then scroll, to zoom; hover a line to read its values.
+- **The question at the top.** One noisy image $x_t$ from a sampling run, and two guesses of the clean image behind it. Pick the one you think is the exact minimizer of the loss; the page then names them.
+- **Time, from noise to image.** After the answer, the slider moves along the run. The readouts give $N_\text{eff}$ and the weight of the leading photo; the chart shows $N_\text{eff}$ on a log scale for this outcome and for all 128.
+- **Another outcome ω.** 24 thumbnails switch the start $x_T$.
+- **Part one.** The grid shows, for 12 starts, the network's face, its nearest training photo, the output of the sampler with the exact minimizer, and the training photo that this output equals. The chart below compares the three denoisers on the same $x_t$.
+- **Part two.** The same 12 starts read by six readers, and a table of their agreement.
+- **The sheet (Part three).** Each line is one outcome $\omega$ of 160, coloured by the quantile of its start. Drag to rotate; click, then scroll, to zoom; hover a line to read its values.
 - **Sampler η.** Slide from 0 (ODE) to 1 (SDE). The paths are recomputed in the browser with the exact denoiser.
 - **Sort each time slice.** Moves every point along $\Omega$ to its rank in its slice. A sorted sheet shows only the laws $p_t$. The SDE sheet relaxes into the ODE's surface while its colours stay scrambled.
+- **Training set: the density / 32 points / 8 points.** Replaces the toy's data density by a finite training set, so the exact denoiser becomes the softmax average of Part one. The ODE sheet becomes a staircase that ends on the training points, for every $\eta$. **Width of each point** widens every point into a small Gaussian, and the steps melt.
 - **Fix ω / The sheet / Fix t.** Camera presets for the two cuts of $X(t,\omega)$.
 - **Height.** The state $x_t$, or the guess $\hat x_0=\mathbb E[x_0\mid x_t]$.
 - **Time slice.** Moves the slice plane; the readouts show the order kept, the distance to the exact quantiles before and after sorting, and the rank correlation between start and end.
 - **A real DDPM.** The same sheet for 40 outcomes of a real model. Hover a line to see the noisy state and the model's guess at that time, and the whole slice as a strip.
-- **Same law, different faces.** Hover the principal-component scatter to see the ODE and SDE faces of one outcome.
+- **Which hypothesis breaks.** Hover the principal-component scatter to see the ODE and SDE faces of one outcome. The table changes one hypothesis of the theorem at a time: the start, the step count.
 
 ## 3. Implementation
 
@@ -53,12 +73,19 @@ site/                 the web page (static files, no build step)
   core.js             exact-score engine: Gaussian-mixture denoiser, VP schedule, DDIM-eta step
   omega.js            the toy process X(t, omega), sorting, quantiles, memory metric
   view3d.js           Sheet3D: the 3D sheet with three.js r128 (lines, sorted envelope, slice, hover)
-  app.js              page wiring and 2D charts
+  app.js              page wiring and 2D charts for the sheet
+  copier.js           the question at the top, Part one, Part two and the start test (reads copier.json, readers.json, start.json)
   tools/toy_numbers.js  computes every toy number the page quotes -> assets/toy.json
   assets/             real-model sprites and real.json (made by realmodel/make_assets.py)
 realmodel/
   omega_runs.py       all real-model experiments, one autonomous pipeline -> report.json
   make_assets.py      turns the run into JPEG sprites and real.json for the page
+  prep_data.py        decodes the CelebA-HQ 256 parquet copy into one uint8 array
+  copier_runs.py      Part one: exact minimizer, Gaussian denoiser and network on 128 outcomes -> copier.json, sprites
+  readers_runs.py     Part two: the same starts through NCSN++ (VE), NCSN++ FFHQ and the church DDPM
+  make_readers_assets.py  agreement between readers -> readers.json
+  start_test.py       the start and step-count controls for the law of eta = 0 and eta = 1
+  make_start_assets.py    bootstrap standard errors -> start.json
 ```
 
 **Toy.** Data $0.6\,\mathcal N(-1,0.25^2)+0.4\,\mathcal N(1,0.25^2)$, variance-preserving path, uniform log-SNR grid from $-5$ to $6$, exact denoiser in closed form, starts at the exact quantiles of $p_T$, kicks from per-outcome seeded generators. Everything runs in the browser in a few milliseconds.
@@ -70,6 +97,12 @@ realmodel/
 - `memory`: the first 128 of those outcomes with $\eta\in\{0.05,0.1,0.2,0.35,0.5,0.75\}$, and with $\eta=1$ inside one of five windows of 20 steps.
 - `bar`: forward-noise 8 generated faces with recorded noise, recover the reverse-time kicks, and rerun the reverse SDE with those kicks, with fresh kicks, and the ODE; plus DDIM inversion.
 
+**Exact minimizer (`copier_runs.py`).** The 30,000 photos come from the Hub copy `korexyz/celeba-hq-256x256`; mirror images count as training data because the DDPM was trained with random flips, so there are 60,000 candidates. All photos sit on the GPU as one 30,000×196,608 float32 matrix (23.6 GB); the weights need one matrix product per step, and are computed again in float64 for the 256 leading photos. For 128 outcomes (seeds 1000 to 1127) the script (a) runs the network's DDIM sampler ($\eta=0$, 100 steps) and evaluates $\hat x_0^\star$ and the Gaussian denoiser on the network's own $x_t$ at every step, and (b) runs the same sampler from the same $x_T$ with $\hat x_0^\star$, and with the Gaussian denoiser, in the network's place. The Gaussian denoiser is exact: it uses the eigen-decomposition of the 30,000×30,000 Gram matrix of the centred photos.
+
+**Other readers (`readers_runs.py`).** `google/ncsnpp-celebahq-256` and `google/ncsnpp-ffhq-256` (Song et al. 2021, variance exploding) and `google/ddpm-church-256`. Outcome $i$ gets the same $\varepsilon_i$ in every reader. The VP start $x_T=\varepsilon$ is the VE state $x=\tfrac12+\sigma_0\varepsilon$ on $[0,1]$ images with $\sigma_0=\sigma_T/2\alpha_T=78.7$; from there the VE probability flow ODE is integrated to $\sigma=0.01$ with 200 exponential Euler steps. Two things had to be fixed. The diffusers checkpoint stores the Fourier time embedding as `time_proj.W`, which the loader drops; the script copies it in. And the network's noise estimate at high $\sigma$ has unit RMS to within 0.0006 whatever the start, while the RMS of $\varepsilon_i$ varies by 0.0016; over a path that starts at $\sigma=78.7$ this leaves visible noise in the outcomes with a large $\|\varepsilon_i\|$ and removes too much in the others (a Heun solver gives the same result, so it is not a step-size error). While $\sigma>2$ the script rescales the noise estimate to the RMS that $\varepsilon_i$ implies (`--ve_norm rho`).
+
+**Start test (`start_test.py`).** $\eta=0$ and $\eta=1$ from the standard start $\mathcal N(0,I)$ and from exact draws of $p_T$ (a random training photo noised to $t=999$ with the same $\varepsilon$), 256 outcomes with 100 steps; and the standard start with 1,000 steps, 64 outcomes.
+
 **Reproduce.**
 
 ```bash
@@ -77,14 +110,36 @@ realmodel/
 python realmodel/omega_runs.py --preflight --out outputs/preflight   # CPU check, fake noise model
 python realmodel/omega_runs.py --batch 100 --out outputs/run
 python realmodel/make_assets.py outputs/run site/assets --tile 96
+# parts one and two, and the start test (photos: huggingface-cli download korexyz/celeba-hq-256x256 --repo-type dataset)
+python realmodel/prep_data.py data/celebahq256 data/celebahq256_u8.npy
+python realmodel/copier_runs.py data/celebahq256_u8.npy outputs/copier            # 14 minutes; add --preflight for the CPU check
+for w in ve ve_ffhq church; do python realmodel/readers_runs.py outputs/readers --which $w --ve_norm rho --tag _$w; done
+python realmodel/make_readers_assets.py outputs/copier outputs/readers site/assets/readers.json
+python realmodel/start_test.py data/celebahq256_u8.npy outputs/start-test
+python realmodel/make_start_assets.py outputs/start-test site/assets/start.json data/celebahq256_u8.npy
+cp outputs/copier/copier.json outputs/copier/assets/*.jpg outputs/readers/reader_*.jpg site/assets/
 # toy numbers and the page
 node site/tools/toy_numbers.js
 cd site && python3 -m http.server 8000                                # open http://localhost:8000
 ```
 
-Python packages: `torch`, `diffusers`, `accelerate`, `numpy`, `pillow` (versions in `realmodel/requirements.lock.txt`).
+Python packages: `torch`, `diffusers`, `accelerate`, `numpy`, `pillow`, `pyarrow` (versions in `realmodel/requirements.lock.txt`).
 
 ## 4. Observations
+
+**The exact minimizer collapses onto one photo while $x_t$ is still noise to the eye (real).** Along the network's own sampling run, the median $N_\text{eff}$ over 128 outcomes is 24,463 of 60,000 at $t=999$, 8,180 at $t=959$, 1,214 at $t=919$, 336 at $t=899$, 31 at $t=859$, 4.0 at $t=799$, 2.0 at $t=759$ and 1.12 at $t=699$; it is below 1.05 from $t=679$ on. An outcome first drops below two photos at step 24 of 100 at the median (range 12 to 45).
+
+**A sampler with the exact minimizer returns training photos; the network does not (real).** With $\hat x_0^\star$ in the network's place, 128 of 128 runs end on a training photo (64×64 RMSE at most 0.0012). The network's face is 0.36 from its nearest training photo at the median and never closer than 0.24; a training photo is 0.34 from its nearest other photo, and a random photo is 0.70 away. So the network's faces stand among the photos as one more photo would.
+
+**The two samplers still agree on a region (real).** The photo that the exact minimizer returns is, at the median, the 220th nearest of 60,000 to the network's face from the same start (quartiles 34 and 1,152); in 85 of 128 runs it is in the nearest 1%.
+
+**Where the two guesses part (real).** On 32×32 averages of the guesses from the same $x_t$: at $t=999$ the exact minimizer and the Gaussian denoiser are 0.03 apart, and the network is 0.46 from both (its $\hat\varepsilon$ error is multiplied by $\sigma_t/\alpha_t=157$). The network and the exact minimizer are closest at $t=859$ (0.24), where 31 photos are still in play. From $t=879$ on the network is closer to the Gaussian denoiser than to the minimizer of its own loss (0.24 against 0.25 at $t=879$; 0.15 against 0.27 at $t=779$). At low noise that comparison is no longer informative, because every reasonable denoiser returns nearly $x_t$; the 0.32 to 0.35 that remains between the network and the exact minimizer is the distance between a new face and the nearest photo.
+
+**The same ω, other readers (real).** Agreement is the cosine between two readers' 64×64 outputs from the same $\varepsilon$, after each reader's mean image is removed; 128 outcomes; outputs of two different outcomes agree at −0.01 to 0.00. With the DDPM: NCSN++ (another architecture, VE process, same photos) 0.92; NCSN++ trained on FFHQ 0.90; the Gaussian denoiser 0.86; the DDPM trained on churches 0.73 (0.65 after the mean colour of every image is removed); the exact minimizer 0.58. The partner from the same start is the most similar of all 128 outputs in 128, 128, 128, 126 and 72 outcomes. On the detail that 8×8 block averages leave out, the same five readers agree with the DDPM at 0.86, 0.79, 0.72, 0.51 and 0.28. So most of what $\omega$ means to the DDPM is shared by a linear filter and much of it by a model that never saw a face; the two networks agree with each other beyond the linear filter; and the reader that agrees least with the DDPM is the exact minimizer of its own loss, which can answer only with one of 60,000 photos.
+
+**Which hypothesis breaks (real).** Mean brightness of a face, its spread over faces, and the mean of the green channel, with one bootstrap standard error. Training photos: $-0.143$, 0.244, $-0.175$. Standard start, 100 steps: $\eta=0$ gives $-0.052\pm0.015$, $0.249\pm0.010$, $+0.083\pm0.017$; $\eta=1$ gives $-0.092\pm0.018$, $0.296\pm0.012$, $-0.004\pm0.020$. True $p_T$ start: $\eta=0$ gives $-0.142\pm0.018$, $0.285\pm0.012$, $-0.021\pm0.020$; $\eta=1$ gives $-0.163\pm0.019$, $0.305\pm0.013$, $-0.081\pm0.021$. So the start explains the mean brightness (32% of the variance of a photo's mean brightness survives in $x_T$), but not the green cast, and with the right start the spread is too wide for both samplers. On the same 64 outcomes the ODE with 100 and with 1,000 steps agrees (mean 0.002 and 0.003, spread 0.217 and 0.216), so the step size explains nothing measurable. What is left is the learned score, and it moves the law differently for $\eta=0$ and $\eta=1$: in all three pairs the $\eta=1$ run is closer to the photos in colour.
+
+**The exact sheet of a training set is a staircase (toy).** With 8 training points in place of the density, every ODE outcome ends within 0.06 of a training point, about 20 outcomes on each; $\eta=1$ ends on the same points.
 
 Toy numbers come from `site/tools/toy_numbers.js` (2,000 outcomes, 240 steps; written to `site/assets/toy.json`). Real-model numbers come from `report.json` of the run, through `site/assets/real.json`.
 
@@ -108,6 +163,12 @@ Toy numbers come from `site/tools/toy_numbers.js` (2,000 outcomes, 240 steps; wr
 
 ## 5. Limitations
 
+- The exact minimizer uses a Hub copy of CelebA-HQ at 256×256. Its resizing can differ from the copy that the model was trained on; this matters only at low noise, long after the collapse.
+- Part one uses 128 outcomes and one sampler ($\eta=0$, 100 steps). The exact minimizer is evaluated on the network's trajectory, not on draws of $p_t$.
+- "Does not copy" is measured as pixel RMSE at 64×64 to the nearest of 60,000 candidates, not with a perceptual or identity metric.
+- The VE readers need a scale correction of the noise estimate at high $\sigma$ (Section 3). Without it the outputs are the same faces with residual noise.
+- The start test has 256 outcomes (64 for 1,000 steps); the differences that the text names are larger than two standard errors, the others are not claimed.
+- The training photos are shown as 128-pixel tiles, as in the papers that use this dataset.
 - One axis cannot show all of $\Omega$. The page orders outcomes by one coordinate (the start quantile in the toy, the angle $\theta$ for the faces); the kicks sit "behind" each point.
 - The real sheet's height is a one-dimensional summary of a 196,608-dimensional state: the projection of the model's guess, at 32×32 pixels, onto the line from face A to face B.
 - Distances between faces are pixel RMSE at 64×64, not a perceptual metric.
@@ -115,9 +176,15 @@ Toy numbers come from `site/tools/toy_numbers.js` (2,000 outcomes, 240 steps; wr
 
 ## 6. References
 
-- Lecture 3, Score SDE Framework: slides 61, 62, 70, 71, 83. Lecture 9, Learning Fast Generators from Scratch, p. 12. Midterm 1, Problem 4.
+- Lecture 1, slide 20; Lecture 2, slide 41; Lecture 3, Score SDE Framework: slides 23, 61, 62, 70, 71, 83, 84. Lecture 9, Learning Fast Generators from Scratch, p. 12. Midterm 1, Problem 4.
 - B. D. O. Anderson (1982). Reverse-time diffusion equation models. *Stochastic Processes and their Applications* 12(3), 313–326.
 - J. Ho, A. Jain, P. Abbeel (2020). Denoising diffusion probabilistic models. NeurIPS.
 - J. Song, C. Meng, S. Ermon (2021). Denoising diffusion implicit models. ICLR.
 - Y. Song, J. Sohl-Dickstein, D. P. Kingma, A. Kumar, S. Ermon, B. Poole (2021). Score-based generative modeling through stochastic differential equations. ICLR.
+- T. Karras, M. Aittala, T. Aila, S. Laine (2022). Elucidating the design space of diffusion-based generative models. NeurIPS. arXiv:2206.00364.
+- G. Biroli, T. Bonnaire, V. de Bortoli, M. Mézard (2024). Dynamical regimes of diffusion models. *Nature Communications* 15, 9957. arXiv:2402.18491.
+- M. Kamb, S. Ganguli (2024). An analytic theory of creativity in convolutional diffusion models. arXiv:2412.20292.
+- M. Niedoba, B. Zwartsenberg, K. Murphy, F. Wood (2024). Towards a mechanistic explanation of diffusion model generalization. arXiv:2411.19339.
+- H. Zhang, J. Zhou, Y. Lu, M. Guo, P. Wang, L. Shen, Q. Qu (2023). The emergence of reproducibility and generalizability in diffusion models. arXiv:2310.05264.
+- B. Wang, J. J. Vastola (2023). The hidden linear structure in score-based models and its application. arXiv:2311.10892.
 - three.js r128 and KaTeX 0.16.9, loaded from cdnjs.

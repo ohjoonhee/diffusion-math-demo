@@ -201,7 +201,7 @@ tr.ref td{font-weight:600}
  </div>
  <div class="scroll" style="margin:10px 0"><div id="readGrid" class="imgrid lab"></div></div>
  <div class="col">
-  <div class="scroll"><table id="readTable"><thead><tr><th>Reader A</th><th>Reader B</th><th class="n">same ω</th><th class="n">other ω</th><th class="n">nearest is its partner</th><th class="n">coarse</th><th class="n">fine</th></tr></thead><tbody></tbody></table></div>
+  <div class="scroll"><table id="readTable"><thead><tr><th>Reader A</th><th>Reader B</th><th class="n">agreement</th><th class="n">nearest is its partner</th><th class="n">no mean colour</th><th class="n">coarse</th><th class="n">fine</th></tr></thead><tbody></tbody></table></div>
   <p class="cite" id="readNote" style="margin-top:10px"></p>
   <div id="readText"></div>
  </div>
@@ -388,6 +388,7 @@ tr.ref td{font-weight:600}
   <li><b>The loss that is computed has a known minimizer, and it can only copy.</b> Lecture 1 (slide 20) already says that an optimal decoder is a weighted average of the data, and Lecture 2 (slide 41) that the minimizer is the true score. Of the empirical \(\hat p\), both statements give \(\hat x_0^\star\): a softmax over the training photos, which names one photo while \(x_t\) is still static to the eye.</li>
   <li><b>The trained network is not that minimizer, and the way it misses is what we use.</b> Its faces stand as far from the training photos as the photos stand from each other. Near the collapse it is closer to a Gaussian filter than to the minimizer of its own loss.</li>
   <li><b>\(\omega\) still means something across the two.</b> From one start, the photo that the exact minimizer returns is among the nearest 1% of all photos to the network's face in most runs. The start chooses a region; the denoiser chooses what stands there.</li>
+  <li><b>Most of what \(\omega\) means is shared by readers that share little.</b> From the same \(\varepsilon\), a different network with a different SDE agrees with the DDPM at 0.92, a linear filter at 0.86, and a model that never saw a face at 0.73. The reader that agrees least, at 0.58, is the exact minimizer of the DDPM's own loss.</li>
   <li><b>A learned score picks an \(\eta\).</b> The exact family has one law for every \(\eta\). With the learned score, the start, the step size and the score error do not fail equally, and the last one moves the law differently for \(\eta=0\) and \(\eta=1\).</li>
   <li><b>"In law" is a statement about sorted slices; "almost surely" is a statement about the sheet itself.</b> Every sampler in the \(\eta\)-family gets the sorted slices right. Only the ODE also fixes the sheet.</li>
   <li><b>The ODE sheet is the quantile surface.</b> That one fact is why the ODE can encode and invert (slide 83), and why its outcome is decided by the start alone.</li>

@@ -1,0 +1,455 @@
+{
+ "n": 128,
+ "n_show": 24,
+ "pairs": [
+  {
+   "cos_same": 0.9244208335876465,
+   "cos_same_se": 0.004058575558383084,
+   "cos_other": -0.006954933516681194,
+   "top1": 128,
+   "n": 128,
+   "cos_same_low": 0.9434239864349365,
+   "cos_same_high": 0.8622887134552002,
+   "cos_other_low": -0.007052898406982422,
+   "cos_other_high": -0.00627583684399724,
+   "cos_same_nodc": 0.9286633133888245,
+   "cos_other_nodc": -0.006871070247143507,
+   "top1_nodc": 128,
+   "a": "DDPM",
+   "b": "NCSN++",
+   "ka": "unet",
+   "kb": "ve"
+  },
+  {
+   "cos_same": 0.8993034362792969,
+   "cos_same_se": 0.003595607244742342,
+   "cos_other": -0.006774256005883217,
+   "top1": 128,
+   "n": 128,
+   "cos_same_low": 0.9339033961296082,
+   "cos_same_high": 0.7935642004013062,
+   "cos_other_low": -0.007032832596451044,
+   "cos_other_high": -0.005832958966493607,
+   "cos_same_nodc": 0.8916476368904114,
+   "cos_other_nodc": -0.006612814497202635,
+   "top1_nodc": 128,
+   "a": "DDPM",
+   "b": "NCSN++, FFHQ",
+   "ka": "unet",
+   "kb": "ve_ffhq"
+  },
+  {
+   "cos_same": 0.8592045307159424,
+   "cos_same_se": 0.0034863270519986736,
+   "cos_other": -0.006613286677747965,
+   "top1": 128,
+   "n": 128,
+   "cos_same_low": 0.9103131890296936,
+   "cos_same_high": 0.7186807990074158,
+   "cos_other_low": -0.006928661838173866,
+   "cos_other_high": -0.005630046594887972,
+   "cos_same_nodc": 0.8493167161941528,
+   "cos_other_nodc": -0.006588908843696117,
+   "top1_nodc": 128,
+   "a": "DDPM",
+   "b": "Gaussian denoiser",
+   "ka": "unet",
+   "kb": "ghost"
+  },
+  {
+   "cos_same": 0.733238935470581,
+   "cos_same_se": 0.008781048274509769,
+   "cos_other": -0.0057515534572303295,
+   "top1": 126,
+   "n": 128,
+   "cos_same_low": 0.80735182762146,
+   "cos_same_high": 0.5122498273849487,
+   "cos_other_low": -0.006266599986702204,
+   "cos_other_high": -0.0039403983391821384,
+   "cos_same_nodc": 0.6528116464614868,
+   "cos_other_nodc": -0.005063280463218689,
+   "top1_nodc": 123,
+   "a": "DDPM",
+   "b": "church DDPM",
+   "ka": "unet",
+   "kb": "church"
+  },
+  {
+   "cos_same": 0.5848367214202881,
+   "cos_same_se": 0.013687070515901399,
+   "cos_other": -0.0043468051590025425,
+   "top1": 72,
+   "n": 128,
+   "cos_same_low": 0.6691545844078064,
+   "cos_same_high": 0.2792138159275055,
+   "cos_other_low": -0.004971404559910297,
+   "cos_other_high": -0.001895299879834056,
+   "cos_same_nodc": 0.5254857540130615,
+   "cos_other_nodc": -0.0037344712764024734,
+   "top1_nodc": 73,
+   "a": "DDPM",
+   "b": "exact minimizer",
+   "ka": "unet",
+   "kb": "copy"
+  },
+  {
+   "cos_same": 0.9237275719642639,
+   "cos_same_se": 0.004163996351037719,
+   "cos_other": -0.007005165796726942,
+   "top1": 128,
+   "n": 128,
+   "cos_same_low": 0.9504313468933105,
+   "cos_same_high": 0.8444643020629883,
+   "cos_other_low": -0.007206969428807497,
+   "cos_other_high": -0.00624086381867528,
+   "cos_same_nodc": 0.909023642539978,
+   "cos_other_nodc": -0.0068082730285823345,
+   "top1_nodc": 128,
+   "a": "NCSN++",
+   "b": "NCSN++, FFHQ",
+   "ka": "ve",
+   "kb": "ve_ffhq"
+  },
+  {
+   "cos_same": 0.8836140632629395,
+   "cos_same_se": 0.003410941486536368,
+   "cos_other": -0.006818193942308426,
+   "top1": 128,
+   "n": 128,
+   "cos_same_low": 0.9301244020462036,
+   "cos_same_high": 0.7583960890769958,
+   "cos_other_low": -0.007084208074957132,
+   "cos_other_high": -0.0059433081187307835,
+   "cos_same_nodc": 0.8645337820053101,
+   "cos_other_nodc": -0.006710102315992117,
+   "top1_nodc": 128,
+   "a": "NCSN++",
+   "b": "Gaussian denoiser",
+   "ka": "ve",
+   "kb": "ghost"
+  },
+  {
+   "cos_same": 0.7166283130645752,
+   "cos_same_se": 0.009912978282432755,
+   "cos_other": -0.00560143543407321,
+   "top1": 127,
+   "n": 128,
+   "cos_same_low": 0.7765589952468872,
+   "cos_same_high": 0.5522958040237427,
+   "cos_other_low": -0.005973199848085642,
+   "cos_other_high": -0.00427227234467864,
+   "cos_same_nodc": 0.6585267782211304,
+   "cos_other_nodc": -0.005100023001432419,
+   "top1_nodc": 126,
+   "a": "NCSN++",
+   "b": "church DDPM",
+   "ka": "ve",
+   "kb": "church"
+  },
+  {
+   "cos_same": 0.5983419418334961,
+   "cos_same_se": 0.013696549605549302,
+   "cos_other": -0.004495982080698013,
+   "top1": 82,
+   "n": 128,
+   "cos_same_low": 0.6971315145492554,
+   "cos_same_high": 0.28270840644836426,
+   "cos_other_low": -0.005218884442001581,
+   "cos_other_high": -0.0019268256146460772,
+   "cos_same_nodc": 0.5323224067687988,
+   "cos_other_nodc": -0.0038453510496765375,
+   "top1_nodc": 72,
+   "a": "NCSN++",
+   "b": "exact minimizer",
+   "ka": "ve",
+   "kb": "copy"
+  },
+  {
+   "cos_same": 0.554481565952301,
+   "cos_same_se": 0.011941573272801898,
+   "cos_other": -0.004332368262112141,
+   "top1": 86,
+   "n": 128,
+   "cos_same_low": 0.6630051136016846,
+   "cos_same_high": 0.24971222877502441,
+   "cos_other_low": -0.0051570553332567215,
+   "cos_other_high": -0.001963056391105056,
+   "cos_same_nodc": 0.4931226372718811,
+   "cos_other_nodc": -0.003863038495182991,
+   "top1_nodc": 81,
+   "a": "exact minimizer",
+   "b": "Gaussian denoiser",
+   "ka": "copy",
+   "kb": "ghost"
+  }
+ ],
+ "readers": {
+  "church": {
+   "model": "google/ddpm-church-256",
+   "sampler": "DDIM eta=0, 100 steps",
+   "high_freq_rms": 0.16812434792518616
+  },
+  "ve": {
+   "model": "google/ncsnpp-celebahq-256",
+   "sampler": "VE probability flow ODE, euler, 200 steps",
+   "sigma_start": 78.70364040520379,
+   "sigma_end": 0.01,
+   "norm_correction": "rho",
+   "norm_until": 2.0,
+   "start_noise_rms_vs_first_estimate_rms": [
+    [
+     1.0028,
+     1.00144,
+     1.00218,
+     0.99985,
+     1.00223,
+     1.00122,
+     1.00157,
+     0.99801,
+     0.99885,
+     0.99817,
+     0.99801,
+     0.9997,
+     1.00132,
+     1.00143,
+     1.00116,
+     0.99984
+    ],
+    [
+     0.99996,
+     1.00008,
+     0.99988,
+     0.99968,
+     1.00001,
+     1.00015,
+     0.99992,
+     1.00062,
+     0.99951,
+     0.99995,
+     1.00009,
+     1.00008,
+     0.99993,
+     0.99978,
+     0.99995,
+     0.99986
+    ]
+   ],
+   "noise_rms_by_sigma": [
+    [
+     78.7036,
+     1.0,
+     0.9995,
+     1.0006
+    ],
+    [
+     32.0919,
+     1.0,
+     0.9995,
+     1.0006
+    ],
+    [
+     13.0857,
+     0.9999,
+     0.9993,
+     1.0006
+    ],
+    [
+     5.3358,
+     0.9998,
+     0.9992,
+     1.0004
+    ],
+    [
+     2.1757,
+     0.9995,
+     0.9988,
+     1.0
+    ],
+    [
+     0.8872,
+     0.9985,
+     0.9977,
+     0.9994
+    ],
+    [
+     0.3617,
+     0.9959,
+     0.9945,
+     0.9978
+    ],
+    [
+     0.1475,
+     0.9892,
+     0.9838,
+     0.995
+    ],
+    [
+     0.0601,
+     0.9597,
+     0.9377,
+     0.973
+    ],
+    [
+     0.0245,
+     0.8413,
+     0.7831,
+     0.9112
+    ]
+   ],
+   "high_freq_rms": 0.09947241097688675
+  },
+  "ve_ffhq": {
+   "model": "google/ncsnpp-ffhq-256",
+   "sampler": "VE probability flow ODE, euler, 200 steps",
+   "sigma_start": 78.70364040520379,
+   "sigma_end": 0.01,
+   "norm_correction": "rho",
+   "norm_until": 2.0,
+   "start_noise_rms_vs_first_estimate_rms": [
+    [
+     1.0028,
+     1.00144,
+     1.00218,
+     0.99985,
+     1.00223,
+     1.00122,
+     1.00157,
+     0.99801,
+     0.99885,
+     0.99817,
+     0.99801,
+     0.9997,
+     1.00132,
+     1.00143,
+     1.00116,
+     0.99984
+    ],
+    [
+     1.00021,
+     1.00035,
+     0.99994,
+     0.99971,
+     1.00053,
+     1.00047,
+     0.99976,
+     1.00041,
+     0.99956,
+     1.00015,
+     1.00021,
+     1.00013,
+     0.99973,
+     0.99978,
+     1.00022,
+     1.00034
+    ]
+   ],
+   "noise_rms_by_sigma": [
+    [
+     78.7036,
+     1.0001,
+     0.9996,
+     1.0005
+    ],
+    [
+     32.0919,
+     1.0001,
+     0.9995,
+     1.0006
+    ],
+    [
+     13.0857,
+     1.0,
+     0.9992,
+     1.0006
+    ],
+    [
+     5.3358,
+     0.9999,
+     0.9989,
+     1.0005
+    ],
+    [
+     2.1757,
+     0.9994,
+     0.9983,
+     1.0001
+    ],
+    [
+     0.8872,
+     0.9984,
+     0.9968,
+     0.9992
+    ],
+    [
+     0.3617,
+     0.9951,
+     0.9925,
+     0.9975
+    ],
+    [
+     0.1475,
+     0.9856,
+     0.9775,
+     0.9932
+    ],
+    [
+     0.0601,
+     0.9323,
+     0.8952,
+     0.962
+    ],
+    [
+     0.0245,
+     0.7284,
+     0.668,
+     0.8422
+    ]
+   ],
+   "high_freq_rms": 0.10898169875144958
+  }
+ },
+ "rows": [
+  {
+   "key": "unet",
+   "label": "the trained DDPM (VP, U-Net)",
+   "sprite": "copier_finals.jpg",
+   "rows": 5,
+   "row": 0
+  },
+  {
+   "key": "ve",
+   "label": "NCSN++ (VE), same photos",
+   "sprite": "reader_ve_ve.jpg",
+   "rows": 1,
+   "row": 0
+  },
+  {
+   "key": "ve_ffhq",
+   "label": "NCSN++ (VE), other faces: FFHQ",
+   "sprite": "reader_ve_ffhq_ve_ffhq.jpg",
+   "rows": 1,
+   "row": 0
+  },
+  {
+   "key": "ghost",
+   "label": "the Gaussian denoiser",
+   "sprite": "copier_finals.jpg",
+   "rows": 5,
+   "row": 4
+  },
+  {
+   "key": "church",
+   "label": "DDPM trained on churches",
+   "sprite": "reader_church_church.jpg",
+   "rows": 1,
+   "row": 0
+  },
+  {
+   "key": "copy",
+   "label": "the exact minimizer: a training photo",
+   "sprite": "copier_finals.jpg",
+   "rows": 5,
+   "row": 2
+  }
+ ]
+}
